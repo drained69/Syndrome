@@ -9,7 +9,7 @@ from onnx import helper
 
 from syndrome.data import derive_seed, generate
 from syndrome.epoch import Entry, evaluate_epoch
-from syndrome.evaluate import compare, predict
+from syndrome.evaluate import SIGNIFICANCE, compare, compare_paired, corrected_alpha, predict
 from syndrome.guard import ModelRejected, inspect_model
 from syndrome.models import export_mlp, export_reference, train_mlp
 from syndrome.protocol import BadCommitment, Commitment, resolve, write_manifest
@@ -206,6 +206,50 @@ def test_incumbent_keeps_title_unless_beaten_by_margin(tmp_path, trained, batch,
     assert run_round(subs, {"sc-d3": batch}, champions=incumbent).champions["sc-d3/open"]["uid"] == best
 
 
+def test_bonferroni_threshold_shrinks_with_crowd():
+    assert corrected_alpha(0) == corrected_alpha(1) == SIGNIFICANCE
+    assert corrected_alpha(200) == pytest.approx(SIGNIFICANCE / 200)
+    truth = np.zeros(10_000, bool)
+    ref = truth.copy()
+    ref[:60] = True                       # reference wrong on 60 shots
+    model = truth.copy()
+    model[30:60] = True                   # model fixes 30 of them, adds 8 new errors
+    model[100:108] = True
+    r = compare_paired(model, ref, truth)
+    assert r.beats(corrected_alpha(1))     # significant alone (p ~ 2e-4)
+    assert not r.beats(corrected_alpha(200))  # not when 200 models are tested at once
+
+
+def test_tail_pool_pays_only_for_beating_the_champion(tmp_path, trained, batch, monkeypatch):
+    import syndrome.scoring as scoring
+    _, _, good = trained
+
+    # Two independently trained models of the same size are statistically tied head to head.
+    # Both beat PyMatching, but the runner-up does not beat the champion: champion takes it all.
+    tied = export_mlp("sc-d3", train_mlp("sc-d3", hidden=(64, 64), shots=800_000, epochs=6, seed=11,
+                                         log=lambda *_: None), tmp_path / "tied.onnx")
+    report = run_round([_sub(2, good, 20), _sub(5, tied, 50)], {"sc-d3": batch})
+    champ = report.champions["sc-d3/open"]["uid"]
+    runner_up = ({2, 5} - {champ}).pop()
+    runner = {o.submission.uid: o for o in report.outcomes["sc-d3"]}[runner_up]
+    assert "open" in runner.categories                       # beats PyMatching...
+    assert not runner.vs_champion["open"].beats(SIGNIFICANCE)  # ...but not the champion
+    assert runner_up not in report.weights
+    assert report.weights[champ] == pytest.approx(1.0)
+
+    # A weaker incumbent keeps the title (margin too large to take it), and a challenger that
+    # beats it head to head earns the 30% pool.
+    weak = export_mlp("sc-d3", train_mlp("sc-d3", hidden=(32, 32), shots=800_000, epochs=4, seed=5,
+                                         log=lambda *_: None), tmp_path / "weak.onnx")
+    subs = [_sub(2, good, 20), _sub(6, weak, 60)]
+    held = {"hotkey": "hk6", "sha256": subs[1].sha256}
+    monkeypatch.setattr(scoring, "CHAMPION_MARGIN", 1.0)
+    report = run_round(subs, {"sc-d3": batch}, champions={"sc-d3/open": held, "sc-d3/lite": held})
+    assert report.champions["sc-d3/open"]["uid"] == 6
+    assert report.weights[2] == pytest.approx(1 - scoring.CHAMPION_SHARE)
+    assert report.weights[6] == pytest.approx(scoring.CHAMPION_SHARE)
+
+
 def test_epoch_end_to_end_with_manifests(tmp_path, trained, monkeypatch):
     monkeypatch.setenv("SYNDROME_ALLOW_INSECURE_URLS", "1")
     _, _, good = trained
@@ -242,3 +286,97 @@ def test_leaderboard_renders_champions_and_burn(tmp_path, trained, monkeypatch):
     assert "Syndrome leaderboard" in page and "Epoch 2 at block 720" in page
     assert "uid 2" in page
     assert "No model beats the reference yet" in page  # sc-d5 had no submissions
+
+
+def test_guard_rejects_models_over_the_largest_budget_before_running(tmp_path):
+    """A small file can describe an enormous graph. It must be rejected statically:
+    running it would make every validator try to allocate hundreds of gigabytes."""
+    n = D3.mac_budget_open  # one MatMul alone already exceeds the open budget
+    x = helper.make_tensor_value_info("x", onnx.TensorProto.FLOAT, [None, D3.input_width])
+    y = helper.make_tensor_value_info("y", onnx.TensorProto.FLOAT, [None, 1])
+    inits = [onnx.numpy_helper.from_array(np.zeros((D3.input_width, 1), np.float32), "w1"),
+             onnx.numpy_helper.from_array(np.zeros((1, n), np.float32), "w2"),
+             onnx.numpy_helper.from_array(np.zeros((n, 1), np.float32), "w3")]
+    g = helper.make_graph([helper.make_node("MatMul", ["x", "w1"], ["h"]),
+                           helper.make_node("MatMul", ["h", "w2"], ["big"]),
+                           helper.make_node("MatMul", ["big", "w3"], ["y"])], "g", [x], [y], inits)
+    path = tmp_path / "bomb.onnx"
+    onnx.save(helper.make_model(g, opset_imports=[helper.make_opsetid("", 17)]), str(path))
+    with pytest.raises(ModelRejected, match="exceeds the largest budget"):
+        inspect_model(path, D3)
+
+
+def test_eval_batches_shrink_for_wide_models():
+    from syndrome.evaluate import EVAL_CHUNK, EVAL_MEMORY_BYTES, chunk_size
+    assert chunk_size(1) == EVAL_CHUNK
+    assert chunk_size(1_000_000) * 4 * 1_000_000 <= EVAL_MEMORY_BYTES
+
+
+def test_recommitting_does_not_hand_priority_to_a_copier(tmp_path, monkeypatch):
+    """The chain only keeps a miner's latest commitment. If the original re-commits after
+    a copier, the validator must remember that it published the model first."""
+    monkeypatch.setenv("SYNDROME_ALLOW_INSECURE_URLS", "1")
+    ref = export_reference("sc-d3", tmp_path / "orig.onnx")
+
+    def commitment(name):
+        m, sha = write_manifest({"sc-d3": (ref.resolve().as_uri(), ref)}, tmp_path / f"{name}.json")
+        return Commitment(m.resolve().as_uri(), sha).encode()
+
+    first_seen: dict = {}
+    h = "0x" + "ab" * 32
+    original = Entry(uid=1, hotkey="original", commitment=commitment("a"), first_seen_block=100)
+    copier = Entry(uid=2, hotkey="copier", commitment=commitment("b"), first_seen_block=200)
+    evaluate_epoch([original, copier], h, 360, tmp_path / "c", shots=2000, tasks=["sc-d3"], first_seen=first_seen)
+    recommit = Entry(uid=1, hotkey="original", commitment=commitment("c"), first_seen_block=500)
+    report = evaluate_epoch([recommit, copier], h, 720, tmp_path / "c", shots=2000, tasks=["sc-d3"],
+                            first_seen=first_seen)
+    status = {o.submission.hotkey: o.rejected for o in report.outcomes["sc-d3"]}
+    assert status["original"] is None
+    assert "duplicate" in status["copier"]
+
+
+def test_downloads_refuse_internal_hosts_and_unsafe_redirects(monkeypatch):
+    from syndrome.protocol import _CheckedRedirects, check_public
+    monkeypatch.delenv("SYNDROME_ALLOW_INSECURE_URLS", raising=False)
+    for url in ("https://127.0.0.1/m.json", "https://169.254.169.254/latest", "https://10.0.0.5/x",
+                "https://[::1]/x", "https://localhost/x"):
+        with pytest.raises(BadCommitment):
+            check_public(url)
+    with pytest.raises(BadCommitment):  # checked before urllib follows it
+        _CheckedRedirects().redirect_request(None, None, 302, "", {}, "http://example.org/x")
+
+
+def test_slow_download_is_cut_off(tmp_path, monkeypatch):
+    import http.server
+    import threading
+    import time
+
+    import syndrome.protocol as protocol
+    monkeypatch.setenv("SYNDROME_ALLOW_INSECURE_URLS", "1")
+    monkeypatch.setattr(protocol, "DOWNLOAD_DEADLINE_S", 1)
+    payload = b"x" * 20
+
+    class Drip(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            try:
+                for c in payload:
+                    self.wfile.write(bytes([c]))
+                    self.wfile.flush()
+                    time.sleep(0.3)
+            except OSError:
+                pass
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Drip)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(BadCommitment, match="longer than"):
+            protocol.fetch(f"http://127.0.0.1:{srv.server_port}/m", tmp_path / "f", 1000,
+                           hashlib.sha256(payload).hexdigest())
+    finally:
+        srv.shutdown()

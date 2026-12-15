@@ -43,8 +43,16 @@ def log(msg: str) -> None:
     print(f"\n==> {msg}", flush=True)
 
 
+def _executable(name: str) -> str:
+    """Prefer the tool installed next to this Python (a virtualenv's btcli is often not on PATH)."""
+    local = Path(sys.executable).parent / name
+    return str(local) if local.exists() else (shutil.which(name) or name)
+
+
 def run(cmd: list[str]) -> str:
     print("$ " + " ".join(cmd), flush=True)
+    if cmd and cmd[0] == "btcli":
+        cmd = [_executable("btcli"), *cmd[1:]]
     out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     text = (out.stdout + out.stderr).strip()
     if text:
@@ -63,6 +71,23 @@ def execute(client, intent, wallet, what: str, retries: int = 30):
                 raise
             print(f"  {what}: {str(e).splitlines()[0][:140]} (retrying)", flush=True)
             time.sleep(2)
+
+
+def unlocked(name: str, w: bt.Wallet):
+    """Decrypt the coldkey once and reuse it, so retries never ask for the password again.
+
+    Signing through the Wallet object re-reads (and, if encrypted, re-prompts for) the
+    coldkey on every attempt, and some steps retry for minutes while the chain waits out
+    its protected weights window."""
+    for attempt in range(3):
+        try:
+            kp = w.coldkey
+            break
+        except Exception as e:  # noqa: BLE001 - wrong password: ask again, at most three times
+            if attempt == 2:
+                raise SystemExit(f"could not unlock the {name} coldkey: {e}") from e
+            print(f"  {name}: {str(e).splitlines()[0][:100]}, try again", flush=True)
+    return SimpleNamespace(coldkey=kp, coldkeypub=w.coldkeypub, hotkey=w.hotkey, name=name)
 
 
 def head(client) -> int:
@@ -95,32 +120,39 @@ def main() -> None:
     log("wallets: owner, validator and one per miner, funded by //Alice")
     names = ["owner", "validator"] + [f"miner-{m}" for m in MINERS]
     wallets = {n: ensure_wallet(n) for n in names}
+    print("  unlocking coldkeys (asks once for any password-protected wallet)", flush=True)
+    signers = {n: unlocked(n, w) for n, w in wallets.items()}
+    # Subnet creation locks a price that roughly doubles with each new subnet (then decays),
+    # so a re-run on the same chain needs more than the first one: fund the owner from the
+    # chain's last lock cost.
+    last_lock = int(client.query(bt.storage.SubtensorModule.NetworkLastLockCost, [])) / 1e9
+    owner_amount = max(2000, int(2 * last_lock) + 500)
     for n, w in wallets.items():
-        amount = 2000 if n in ("owner", "validator") else 50
+        amount = owner_amount if n == "owner" else 2000 if n == "validator" else 50
         execute(client, bt.Transfer(dest_ss58=w.coldkeypub.ss58_address, amount_tao=bt.tao(amount)), alice, f"fund {n}")
     print("  funded " + ", ".join(names))
 
     log("owner creates the Syndrome subnet")
     total = lambda: int(client.query(bt.storage.SubtensorModule.TotalNetworks, []))  # noqa: E731
     before = total()
-    execute(client, bt.RegisterSubnet(hotkey_ss58=wallets["owner"].hotkey.ss58_address), wallets["owner"], "create subnet")
+    execute(client, bt.RegisterSubnet(hotkey_ss58=wallets["owner"].hotkey.ss58_address), signers["owner"], "create subnet")
     if total() <= before:
         raise SystemExit("subnet was not created")
     netuid = total() - 1
     print(f"  netuid = {netuid}")
-    execute(client, bt.StartCall(netuid=netuid), wallets["owner"], "start emissions", retries=120)
+    execute(client, bt.StartCall(netuid=netuid), signers["owner"], "start emissions", retries=120)
     # Plain weights, so incentive can be read back within one tempo. The chain refuses admin
     # changes during its protected weights window near each epoch boundary: retry until it closes.
     # Without this the weights stay hidden by commit-reveal and every incentive reads 0.
     execute(client, bt.SetHyperparameter(netuid=netuid, name="commit_reveal_weights_enabled", value=False),
-            wallets["owner"], "disable commit-reveal", retries=300)
+            signers["owner"], "disable commit-reveal", retries=300)
     print("  commit_reveal_weights_enabled = False")
 
     log("register the validator and miners (the owner hotkey is registered by subnet creation)")
     for n in names[1:]:
-        execute(client, bt.BurnedRegister(netuid=netuid, hotkey_ss58=wallets[n].hotkey.ss58_address), wallets[n], f"register {n}")
+        execute(client, bt.BurnedRegister(netuid=netuid, hotkey_ss58=wallets[n].hotkey.ss58_address), signers[n], f"register {n}")
     execute(client, bt.AddStake(hotkey_ss58=wallets["validator"].hotkey.ss58_address, netuid=netuid,
-                                amount_tao=bt.tao(1000), slippage_protection=False), wallets["validator"], "stake validator")
+                                amount_tao=bt.tao(1000), slippage_protection=False), signers["validator"], "stake validator")
     mg = client.subnets.metagraph(netuid, commitments=False)
     uid_of = {hk: i for i, hk in enumerate(mg.hotkeys)}
     for n in names:

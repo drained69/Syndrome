@@ -29,6 +29,6 @@ wallet that can receive USDC.
 | Correlations worth at distance 5 | 14% (2.75% → 2.35%) | `scripts/headroom.py` |
 | Open champion vs correlated PyMatching, d3 | −7.1% / −7.7% (p < 10⁻⁴⁰) | `scripts/simulate.py` |
 | Lite champion, d3 | −5.2% / −5.1% (p < 10⁻²²) | `scripts/simulate.py` |
-| On-chain incentive | owner/burn 0.500, lite 0.325, open 0.175, others 0 | `scripts/localnet_demo.py` |
+| On-chain incentive | owner/burn 0.500, lite 0.250, open 0.250, others 0 | `scripts/localnet_demo.py` |
 | 3D CNN at distance 5 (4M shots, ~25 min CPU) | −0.35%, not significant (parity) | `scripts/train_cnn.py` |
-| Tests | 24 passing | `python -m pytest -q` |
+| Tests | 31 passing | `python -m pytest -q` |

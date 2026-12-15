@@ -12,8 +12,8 @@ an https URL such as a Hugging Face repo (step 3).
 
 ```bash
 git clone <this repo> syndrome && cd syndrome
-pip install -r requirements.txt "bittensor>=11" pytest   # bittensor includes btcli
-python -m pytest -q                  # 24 tests
+pip install -r requirements.txt "bittensor==11.3.11" pytest   # bittensor includes btcli
+python -m pytest -q                  # 31 tests
 ```
 
 ## Rehearse locally first (no TAO needed)
@@ -25,11 +25,23 @@ python scripts/simulate.py          # trains the demo miners' models
 python scripts/localnet_demo.py     # owner, validator, 5 miners, one full epoch
 ```
 
-The newest published localnet image (July 2026) predates SDK 11.3, so run the
-demo with the matching SDK in a separate virtualenv:
-`python -m venv --system-site-packages .venv-local && .venv-local/bin/pip install bittensor==11.0.0`,
-then `.venv-local/bin/python scripts/localnet_demo.py`. The Syndrome chain
-adapter works with both SDK versions and both commitment systems.
+The newest published localnet image (July 2026) predates SDK 11.3 (11.3 fails at
+registration on it), so run the demo with SDK 11.0.0 in a separate virtualenv.
+SDK 11.0.0 is published for Python up to 3.13; on Python 3.10 use the newest
+builds of numpy, scipy and onnxruntime for that Python:
+
+```bash
+python3.10 -m venv .venv-local
+.venv-local/bin/pip install numpy==2.2.6 scipy==1.15.3 stim==1.16.0 pymatching==2.4.0 \
+  onnx==1.23.2 onnxruntime==1.23.2 bittensor==11.0.0
+.venv-local/bin/python scripts/localnet_demo.py
+```
+
+The demo asks once for the password of any password-protected wallet it uses,
+and funds the owner from the chain's current subnet cost, so it can be re-run on
+the same chain. This is for the local demo only: real validators use the exact
+pins in `requirements.txt`. The Syndrome chain adapter works with both SDK
+versions and both commitment systems.
 
 ## 1. Wallets
 
@@ -108,18 +120,20 @@ python neurons/miner.py \
   --manifest-out runs/miner1/manifest.json \
   --manifest-url https://huggingface.co/<you>/syndrome/resolve/main/manifest.json
 
-# Upload the models and manifest to the URLs above (a public Hugging Face model repo):
-pip install -U huggingface_hub && hf auth login
-hf upload <you>/syndrome runs/miner1 .      # older huggingface_hub: huggingface-cli upload
-
-# Then commit on chain (same command plus chain flags)
+# Commit on chain FIRST (same command plus chain flags). The commitment pins the
+# hashes, so nothing needs to be online yet.
 python neurons/miner.py ...same --model/--manifest flags... \
   --netuid <NETUID> --network test --wallet.name miner1 --wallet.hotkey default
+
+# Then upload the models and manifest to the URLs above (a public Hugging Face model repo):
+pip install -U huggingface_hub && hf auth login
+hf upload <you>/syndrome runs/miner1 .      # older huggingface_hub: huggingface-cli upload
 ```
 
 The commitment is about 110 bytes (`syn1|<url>|<sha256>`); the chain allows 512.
-Upload *before* committing: a validator that fetches a missing file skips you for
-that epoch.
+Commit *before* uploading: once a file is public, anyone can commit its hash, and
+the earliest commitment owns the model. Upload before the next epoch boundary; a
+validator that cannot fetch a file skips you for that epoch only.
 
 ## 5. Checkpoint #2 demo checklist
 

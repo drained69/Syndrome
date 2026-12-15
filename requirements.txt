@@ -1,8 +1,11 @@
-numpy>=1.26
-scipy>=1.11
-stim>=1.13
-pymatching>=2.4
-onnx>=1.15
-onnxruntime>=1.17
+# Exact pins: every validator must generate identical Stim samples, identical
+# PyMatching predictions and identical ONNX outputs from the same block hash, or
+# their weights diverge and Yuma consensus clips them. Upgrade all validators together.
+numpy==2.5.5
+scipy==1.18.1
+stim==1.16.0
+pymatching==2.4.0
+onnx==1.23.2
+onnxruntime==1.32.0
 # Only needed to run on a real Bittensor network (not for local simulation/tests):
-# bittensor>=9.0
+# bittensor==11.3.11

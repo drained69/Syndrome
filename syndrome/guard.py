@@ -4,7 +4,12 @@ Miners submit ONNX graphs, not code. A model is accepted only if:
   * it uses a small whitelist of standard operators (no loops, no custom ops,
     no external data files),
   * every MatMul/Gemm/Conv uses a fixed weight tensor, so its cost is known,
-  * it has one float input of width `task.input_width` and one output.
+  * it has one float input of width `task.input_width` and one output,
+  * every intermediate tensor has a static shape (except batch), so its cost and
+    memory are known before it runs,
+  * its cost fits the task's largest compute budget. A model is never executed
+    otherwise: one oversized graph would otherwise make every validator allocate
+    hundreds of gigabytes in the same epoch.
 
 The model's compute cost is counted exactly, in multiply-accumulate operations
 (MACs) per shot. Every validator gets the same number, unlike wall-clock timing,
@@ -42,6 +47,7 @@ class ModelInfo:
     sha256: str
     num_params: int
     macs_per_shot: int
+    max_activation: int = 1  # largest intermediate tensor, in floats per shot (sizes evaluation batches)
 
 
 def sha256_file(path: str | Path) -> str:
@@ -96,9 +102,15 @@ def inspect_model(path: str | Path, task: Task) -> ModelInfo:
               list(inferred.graph.value_info) + list(inferred.graph.input) + list(inferred.graph.output)}
 
     macs = 0
+    max_activation = 1
     for node in graph.node:
         if node.op_type not in ALLOWED_OPS:
             raise ModelRejected(f"operator {node.op_type!r} is not allowed")
+        for out in node.output:
+            dims = shapes.get(out)
+            if dims is None or len(dims) == 0 or any(d is None for d in dims[1:]):
+                raise ModelRejected(f"{node.op_type} output {out!r} must have a static shape (except batch)")
+            max_activation = max(max_activation, int(np.prod(dims[1:], dtype=np.int64)) if len(dims) > 1 else 1)
         if node.op_type in WEIGHTED_OPS:
             w_name = node.input[1]
             if w_name not in weights:
@@ -128,4 +140,8 @@ def inspect_model(path: str | Path, task: Task) -> ModelInfo:
                 per_shot = int(np.prod([d for d in out_dims[1:] if d], dtype=np.int64)) if len(out_dims) > 1 else 1
                 macs += per_shot
 
-    return ModelInfo(sha256=sha256_file(path), num_params=num_params, macs_per_shot=macs)
+    if macs > task.mac_budget_open:
+        raise ModelRejected(f"{macs:,} MACs/shot exceeds the largest budget for {task.task_id} "
+                            f"({task.mac_budget_open:,})")
+    return ModelInfo(sha256=sha256_file(path), num_params=num_params, macs_per_shot=macs,
+                     max_activation=max_activation)

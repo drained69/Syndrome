@@ -70,6 +70,7 @@ def main() -> None:
         report = evaluate_epoch(
             chain.entries(), block_hash, cutoff_block=boundary, cache_dir=work / "cache",
             champions=state.get("champions"), shots=a.shots,
+            first_seen=state.setdefault("first_seen", {}),
         )
         print(summarize(report), flush=True)
         try:

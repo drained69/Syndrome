@@ -71,14 +71,18 @@ automatic referee.
 |---|---|
 | Memorise the test set | Test data comes from a future block hash and is drawn fresh every epoch |
 | Overfit one noise model | Hidden noise drifts across a published range, with independent channel scales |
-| Get paid for nothing | Paid only for a *statistically significant* improvement over PyMatching; slots with no progress are **burned** |
+| Get paid for nothing | Paid only for a *statistically significant* improvement over PyMatching, corrected for the number of models tested; slots with no progress are **burned** |
+| Distil the champion and ride the tail pool | The 30% pool pays only models that beat the champion head to head |
 | Copy the leader's file | Byte-identical models count only for the earliest commit |
 | Copy and tweak weights | Behavioural fingerprint: the set of shots where a model overrides PyMatching. ≥95% overlap with an earlier model counts as a copy |
 | Flip-flop the title with noise | The champion keeps the title unless beaten by a 1-point margin |
 | Ship malicious or unbounded code | Models are ONNX graphs, not code: whitelisted operators, fixed weights, no external data, 50 MB cap |
 | Game wall-clock speed | Cost is **counted exactly** (multiply-accumulates per shot), so it is deterministic across validators and maps to FPGA/ASIC budgets |
 | Hide compute by reshaping | A MatMul is charged once per row it is applied to, so a `[batch, k, n]` reshape costs k times as much |
-| Make validators fetch local or internal URLs | Validators accept `https://` only (local demos opt in to `http`/`file` explicitly) |
+| Make validators fetch local or internal URLs | Validators accept `https://` only, refuse hosts that resolve to private, loopback or link-local addresses, and check every redirect before following it (local demos opt in to `http`/`file` explicitly) |
+| Stall validators with a slow server | Each download has a 120 s overall deadline |
+| Crash validators with a huge graph | Every tensor shape must be static, models over the largest compute budget are rejected before they run, and evaluation batches shrink for wide models |
+| Copy a model, then wait for the original to re-commit | Validators remember the first block each hotkey committed each model, so re-committing never loses priority |
 | Poison the cache with a rival's hash | Downloads are stored only after their hash matches; a bad model skips that task only |
 
 ### Residual design: build on the state of the art
@@ -100,9 +104,17 @@ Emission is split equally across **slots**: each task × category.
 | `open` | d3: 2M · d5: 4M | best accuracy, GPU-class decoders |
 | `lite` | d3: 20k · d5: 60k | small decoders sized for real-time hardware (FPGA/ASIC) |
 
-In each slot, the champion takes 70%. The other eligible models share 30% in
-proportion to their improvement, which keeps the long tail of researchers
-engaged. With no eligible model, the slot's share is burned.
+In each slot, the champion takes 70%. The other 30% goes to challengers that
+beat the **champion itself** in a paired McNemar test on the same shots, in
+proportion to their improvement over it: models that are better but have not yet
+cleared the title margin. Beating PyMatching alone does not earn from this pool,
+so distilling or perturbing the champion pays nothing. If no challenger beats
+the champion, the champion takes the whole slot. With no eligible model, the
+slot's share is burned.
+
+Significance thresholds are **Bonferroni-corrected**: with *m* models tested on a
+task, each must reach p < 0.001 / *m*. Otherwise 200 near-baseline models would
+put about 0.2 lucky ones into the paid set every epoch.
 
 ### Tasks (testnet MVP)
 
@@ -125,7 +137,7 @@ Epoch 1 / epoch 2 on fresh, independent test data:
 | uid | miner | `sc-d3` vs reference | outcome |
 |---|---|---|---|
 | 3 | residual MLP 256×256 (73k MACs) | **−7.1% / −7.7%** logical errors (p < 10⁻⁴⁰ both epochs) | `open` champion |
-| 2 | residual MLP 48×48 (3.8k MACs) | **−5.2% / −5.1%** (p < 10⁻²²) | `lite` champion, share of `open` |
+| 2 | residual MLP 48×48 (3.8k MACs) | **−5.2% / −5.1%** (p < 10⁻²²) | `lite` champion; no `open` share (does not beat the `open` champion head to head) |
 | 1 | reference clone | 0% | not paid |
 | 4 | byte copy of uid 3 | identical | rejected: duplicate |
 | 5 | uid 3 with tweaked weights | identical | rejected: 99.9% fingerprint overlap |
@@ -150,11 +162,13 @@ epoch then computes incentive:
 | uid | wallet | on-chain incentive |
 |---|---|---|
 | 0 | owner (burn: no progress on `sc-d5`) | 0.500 |
-| 3 | miner-lite (`sc-d3/lite` champion, −4.2% errors) | 0.325 |
-| 4 | miner-open (`sc-d3/open` champion, −6.8% errors) | 0.175 |
+| 3 | miner-lite (`sc-d3/lite` champion, −5.8% errors) | 0.250 |
+| 4 | miner-open (`sc-d3/open` champion, −7.1% errors) | 0.250 |
 | 2, 5, 6 | reference clone, copycat, cheater | 0 |
 
-On-chain incentive matches the validator's weights exactly. The chain adapter
+On-chain incentive matches the validator's weights exactly. The `lite` champion
+is also eligible in `open`, but it does not beat the `open` champion head to head,
+so it earns nothing from that slot's tail pool. The chain adapter
 supports both commitment systems: per-channel commitments (current runtimes)
 and the legacy single commitment slot (older runtimes, such as the July 2026
 localnet image).
@@ -172,7 +186,7 @@ The validator publishes the results as a self-contained leaderboard
 
 ```bash
 pip install -r requirements.txt pytest
-python -m pytest -q                     # 24 unit, chain-adapter, security and end-to-end tests
+python -m pytest -q                     # 31 unit, chain-adapter, security and end-to-end tests
 python scripts/headroom.py              # reproduce the headroom table above
 python scripts/simulate.py --quick      # full local subnet: 6 miners, 2 epochs, ~1 min
 python scripts/simulate.py              # same, with properly trained models

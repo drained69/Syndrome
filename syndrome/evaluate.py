@@ -22,6 +22,12 @@ from .data import Batch
 
 SIGNIFICANCE = 1e-3
 EVAL_CHUNK = 65_536
+EVAL_MEMORY_BYTES = 1 << 30  # rough cap on one batch's largest activation (float32)
+
+
+def chunk_size(max_activation: int) -> int:
+    """Shots per batch, so the largest intermediate tensor stays near EVAL_MEMORY_BYTES."""
+    return int(max(64, min(EVAL_CHUNK, EVAL_MEMORY_BYTES // (4 * max(1, max_activation)))))
 
 
 @dataclass(frozen=True)
@@ -42,7 +48,21 @@ class EvalResult:
 
     @property
     def significant(self) -> bool:
-        return self.wins > self.losses and self.p_value < SIGNIFICANCE
+        """Significant at SIGNIFICANCE when it is the only model being tested."""
+        return self.beats(SIGNIFICANCE)
+
+    def beats(self, alpha: float) -> bool:
+        """True when the model wins more disagreements than it loses, with p < alpha."""
+        return self.wins > self.losses and self.p_value < alpha
+
+
+def corrected_alpha(num_tests: int) -> float:
+    """Bonferroni: with m models tested at once, each must reach SIGNIFICANCE / m.
+
+    Without this, 200 random models tested at p < 0.001 would put about 0.2 lucky
+    models into the paid set every epoch.
+    """
+    return SIGNIFICANCE / max(1, num_tests)
 
 
 def _session(path: str | Path) -> ort.InferenceSession:
@@ -52,15 +72,15 @@ def _session(path: str | Path) -> ort.InferenceSession:
     return ort.InferenceSession(str(path), sess_options=opts, providers=["CPUExecutionProvider"])
 
 
-def predict(path: str | Path, batch: Batch) -> np.ndarray:
+def predict(path: str | Path, batch: Batch, chunk: int = EVAL_CHUNK) -> np.ndarray:
     """Return boolean predictions (logit > 0 means 'the logical qubit flipped')."""
     sess = _session(path)
     in_name = sess.get_inputs()[0].name
     x = batch.model_input()
     out = []
-    for i in range(0, len(x), EVAL_CHUNK):
-        y = sess.run(None, {in_name: x[i:i + EVAL_CHUNK]})[0]
-        y = np.asarray(y, dtype=np.float32).reshape(len(x[i:i + EVAL_CHUNK]), -1)
+    for i in range(0, len(x), chunk):
+        y = sess.run(None, {in_name: x[i:i + chunk]})[0]
+        y = np.asarray(y, dtype=np.float32).reshape(len(x[i:i + chunk]), -1)
         if y.shape[1] != 1:
             raise ValueError(f"model must output one logit per shot, got shape {y.shape}")
         out.append(y[:, 0])
@@ -71,9 +91,14 @@ def predict(path: str | Path, batch: Batch) -> np.ndarray:
 
 
 def compare(predictions: np.ndarray, batch: Batch) -> EvalResult:
-    truth = batch.observable
+    """Paired test of a model against the PyMatching reference."""
+    return compare_paired(predictions, batch.reference, batch.observable)
+
+
+def compare_paired(predictions: np.ndarray, reference: np.ndarray, truth: np.ndarray) -> EvalResult:
+    """Paired test of `predictions` against any `reference` decoder on the same shots."""
     model_ok = predictions == truth
-    ref_ok = batch.reference == truth
+    ref_ok = reference == truth
     wins = int(np.sum(model_ok & ~ref_ok))
     losses = int(np.sum(~model_ok & ref_ok))
     n = wins + losses

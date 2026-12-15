@@ -16,9 +16,13 @@ the submission time used for the copy defence and for the round cutoff.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import logging
 import os
+import socket
+import time
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +35,8 @@ log = logging.getLogger("syndrome")
 
 PREFIX = "syn1"
 MAX_MANIFEST_BYTES = 64 * 1024
+DOWNLOAD_DEADLINE_S = 120  # whole download, not per read: a slow server cannot stall the epoch
+READ_TIMEOUT_S = 20
 
 
 class BadCommitment(ValueError):
@@ -66,16 +72,63 @@ class Commitment:
         return cls(url, sha)
 
 
+def _insecure() -> bool:
+    return os.environ.get("SYNDROME_ALLOW_INSECURE_URLS") == "1"
+
+
+def check_public(url: str) -> None:
+    """Refuse URLs whose host resolves to a private, loopback, link-local or other
+    non-public address, so a miner cannot point validators at their internal network
+    or a cloud metadata service. (Local runs opt out with SYNDROME_ALLOW_INSECURE_URLS.)"""
+    if not url.startswith(allowed_schemes()):
+        raise BadCommitment("unsupported URL scheme")
+    if _insecure():
+        return
+    host = urllib.parse.urlsplit(url).hostname
+    if not host:
+        raise BadCommitment("URL has no host")
+    try:
+        addrs = {info[4][0] for info in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)}
+    except OSError as e:
+        raise BadCommitment(f"cannot resolve {host}: {e}") from e
+    for a in addrs:
+        if not ipaddress.ip_address(a.split("%")[0]).is_global:
+            raise BadCommitment(f"{host} resolves to a non-public address")
+
+
+class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
+    """Check every redirect target *before* following it (urllib would otherwise
+    follow https -> http, or to an internal host, and only then let us look)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_opener = urllib.request.build_opener(_CheckedRedirects)
+
+
 def fetch(url: str, dest: Path, max_bytes: int, sha256: str) -> Path:
     """Download url and store it at dest only if its hash matches.
 
     Files are cached under their hash, so an unverified write would let one miner
     plant garbage under another miner's hash and get that miner's model rejected.
     """
-    with urllib.request.urlopen(url, timeout=60) as r:  # noqa: S310 - scheme checked in decode
-        if not r.geturl().startswith(allowed_schemes()):
-            raise BadCommitment("redirected to an unsupported URL scheme")
-        data = r.read(max_bytes + 1)
+    check_public(url)
+    deadline = time.monotonic() + DOWNLOAD_DEADLINE_S
+    chunks, size = [], 0
+    with _opener.open(url, timeout=READ_TIMEOUT_S) as r:  # noqa: S310 - scheme and host checked above
+        while size <= max_bytes:
+            if time.monotonic() > deadline:
+                raise BadCommitment(f"{url} took longer than {DOWNLOAD_DEADLINE_S}s to download")
+            # read1 returns what has arrived instead of blocking until the whole chunk is in
+            read = getattr(r, "read1", r.read)
+            chunk = read(min(1 << 16, max_bytes + 1 - size))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+    data = b"".join(chunks)
     if len(data) > max_bytes:
         raise BadCommitment(f"{url} exceeds {max_bytes} bytes")
     if hashlib.sha256(data).hexdigest() != sha256:

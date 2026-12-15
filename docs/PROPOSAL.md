@@ -50,7 +50,7 @@ learn.
 | Robustness, not overfitting | Hidden noise drifts across published ranges with independent channel scales |
 | Hardware-relevant categories | `open` (best accuracy) and `lite` (small compute budget). Cost is exact multiply-accumulates per shot, counted from the ONNX graph, so it is deterministic and maps to FPGA/ASIC budgets |
 | Stable leadership | The champion keeps the title unless beaten by 1 percentage point of error reduction |
-| Fair share for the tail | Champion 70%. Other eligible models share 30% by improvement |
+| Fair share for the tail | Champion 70%. Challengers that beat the champion head to head share 30% by their improvement over it |
 | Copy defence | Byte-identical files: earliest commit wins. Behavioural fingerprint: the set of shots where a model overrides the reference. ≥95% overlap counts as a copy |
 | Safe execution | ONNX only: operator whitelist, fixed weights, no external data, size cap |
 
@@ -70,7 +70,7 @@ market exists to push.
 The full subnet also **runs on a real Bittensor chain** (official local subtensor
 image): subnet creation, registration, staking, on-chain commitments, validator
 weights. The chain's incentive matched the validator's weights exactly (burn
-0.500, lite champion 0.325, open champion 0.175, clone, copycat and cheater 0).
+0.500, lite champion 0.250, open champion 0.250, clone, copycat and cheater 0).
 
 ## Why Bittensor
 

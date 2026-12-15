@@ -1,8 +1,10 @@
 """Syndrome miner: publish your decoder models. There is no server to run.
 
 1. Train or build an ONNX model per task (see scripts/train.py).
-2. Upload each .onnx file somewhere public (for example a Hugging Face repo).
-3. Run this script. It writes a manifest, then prints (or commits) the on-chain string.
+2. Choose the public URLs (for example a Hugging Face repo) and run this script. It
+   writes a manifest, then prints (or commits) the on-chain string.
+3. Only after committing, upload the .onnx files and the manifest to those URLs. Once
+   a file is public anyone can commit its hash, and the earliest commitment owns it.
 
     python neurons/miner.py \
         --model sc-d3=https://huggingface.co/you/syndrome/resolve/main/d3.onnx:runs/d3.onnx \
@@ -10,7 +12,7 @@
         --manifest-url https://huggingface.co/you/syndrome/resolve/main/manifest.json \
         --netuid <NETUID> --network test --wallet.name miner --wallet.hotkey default
 
-Upload the manifest to --manifest-url before validators next read commitments.
+Upload everything to its URL before the next epoch boundary, or that epoch skips you.
 Without --netuid, the script prints the commitment string and commits nothing.
 """
 

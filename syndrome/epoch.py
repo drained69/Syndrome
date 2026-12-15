@@ -37,15 +37,27 @@ def evaluate_epoch(
     champions: dict | None = None,
     shots: int = DEFAULT_SHOTS,
     tasks: list[str] | None = None,
+    first_seen: dict[str, int] | None = None,
 ) -> RoundReport:
+    """`first_seen` maps "hotkey|model_sha256" to the earliest block that hotkey was seen
+    committing that model. The chain keeps only a miner's latest commitment, so without
+    this memory a miner who re-commits (to add a task, say) would lose priority on an
+    unchanged model to anyone who copied it in between. Updated in place."""
+    first_seen = {} if first_seen is None else first_seen
     submissions: list[Submission] = []
     for e in entries:
         if e.first_seen_block > cutoff_block:
             continue  # committed after the cutoff: evaluated next epoch
         try:
-            submissions += resolve(e.uid, e.hotkey, e.commitment, e.first_seen_block, cache_dir)
+            subs = resolve(e.uid, e.hotkey, e.commitment, e.first_seen_block, cache_dir)
         except (BadCommitment, OSError, ValueError, KeyError) as err:
             log.info("uid %s: skipped commitment (%s)", e.uid, err)
+            continue
+        for s in subs:
+            key = f"{s.hotkey}|{s.sha256}"
+            first_seen[key] = min(first_seen.get(key, s.first_seen_block), s.first_seen_block)
+            s.first_seen_block = first_seen[key]
+        submissions += subs
 
     batches = {t: generate(t, derive_seed(block_hash, t), shots) for t in (tasks or list(TASKS))}
     return run_round(submissions, batches, champions)

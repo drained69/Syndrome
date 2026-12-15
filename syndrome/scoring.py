@@ -3,13 +3,19 @@
 Emission is split equally across *slots* (one slot per task x category). In each
 slot:
   * Only models that beat PyMatching with statistical significance, and fit the
-    category's compute budget, are eligible.
+    category's compute budget, are eligible. The significance threshold is
+    Bonferroni-corrected for the number of models evaluated on the task, so a
+    crowd of near-baseline models cannot get one in by luck.
   * The reigning champion keeps the title unless a challenger beats it by
     CHAMPION_MARGIN. Noise between rounds cannot flip the title back and forth,
     and a copy with tiny tweaks cannot steal it.
-  * The champion earns CHAMPION_SHARE of the slot. The rest goes to other
-    eligible models in proportion to their improvement, which keeps
-    participation worthwhile.
+  * The champion earns CHAMPION_SHARE of the slot. The rest goes to challengers
+    that beat the *champion* itself in a paired test on the same shots (again
+    Bonferroni-corrected), in proportion to their improvement over the champion:
+    models that are better, but not yet by the title margin. Beating PyMatching
+    alone is not enough for this pool, so distilling or lightly perturbing the
+    champion earns nothing. If no challenger beats the champion, the champion
+    takes the whole slot.
   * If nobody beats the baseline, the slot's share goes to BURN_UID, which the
     validator maps to the subnet owner's uid (burned): emission is paid only for
     real progress.
@@ -31,7 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from .data import Batch
-from .evaluate import EvalResult, compare, predict
+from .evaluate import EvalResult, chunk_size, compare, compare_paired, corrected_alpha, predict
 from .guard import ModelInfo, ModelRejected, inspect_model
 from .tasks import CATEGORIES, TASKS, mac_budget
 
@@ -68,6 +74,8 @@ class Outcome:
     rejected: str | None = None
     copy_of: str | None = None  # hotkey of the original
     categories: list[str] = field(default_factory=list)  # categories it is eligible in
+    predictions: np.ndarray | None = field(default=None, repr=False)
+    vs_champion: dict[str, EvalResult] = field(default_factory=dict)  # category -> paired test vs champion
 
     @property
     def improvement(self) -> float:
@@ -104,7 +112,7 @@ def _evaluate_task(subs: list[Submission], batch: Batch) -> list[Outcome]:
             out.info = inspect_model(sub.model_path, task)
             if out.info.sha256 != sub.sha256:
                 raise ModelRejected("file hash does not match the on-chain commitment")
-            p = predict(sub.model_path, batch)
+            p = predict(sub.model_path, batch, chunk_size(out.info.max_activation))
         except (ModelRejected, ValueError, RuntimeError) as e:
             out.rejected = str(e)
             continue
@@ -112,6 +120,7 @@ def _evaluate_task(subs: list[Submission], batch: Batch) -> list[Outcome]:
             out.rejected = f"model failed to run: {e}"
             continue
         out.result = compare(p, batch)
+        out.predictions = p
 
         # Fingerprint = the shots where this model overrides PyMatching. Every decoder
         # agrees with PyMatching almost everywhere, so only the overrides tell models apart.
@@ -126,7 +135,15 @@ def _evaluate_task(subs: list[Submission], batch: Batch) -> list[Outcome]:
             continue
         preds.append((out, overrides))
 
-        if out.result.significant and out.improvement > 0:
+    # Count only models that could pass by luck: distinct (copies repeat an earlier model's
+    # predictions, so they add no new chance) and winning more disagreements than they lose
+    # (the test is one-sided). PyMatching clones and junk models therefore cannot inflate the
+    # correction and push honest models below the threshold.
+    alpha = corrected_alpha(sum(
+        o.rejected is None and o.result is not None and o.result.wins > o.result.losses for o in outcomes
+    ))
+    for out in outcomes:
+        if out.rejected is None and out.result is not None and out.result.beats(alpha) and out.improvement > 0:
             out.categories = [c for c in CATEGORIES if out.info.macs_per_shot <= mac_budget(task, c)]
     return outcomes
 
@@ -175,13 +192,22 @@ def run_round(
             "improvement": round(champ.improvement, 6),
         }
 
+        # The tail pool pays only for beating the champion, not the baseline.
         others = [o for o in eligible if o is not champ]
-        total_other = sum(o.improvement for o in others)
-        if total_other <= 0:
+        truth = batches[task_id].observable
+        alpha = corrected_alpha(len(others))
+        challengers = []
+        for o in others:
+            r = compare_paired(o.predictions, champ.predictions, truth)
+            o.vs_champion[category] = r
+            if r.beats(alpha) and r.improvement > 0:
+                challengers.append((o, r.improvement))
+        total = sum(gain for _, gain in challengers)
+        if total <= 0:
             pay(champ.submission.uid, slot_share)
             continue
         pay(champ.submission.uid, slot_share * CHAMPION_SHARE)
-        for o in others:
-            pay(o.submission.uid, slot_share * (1 - CHAMPION_SHARE) * o.improvement / total_other)
+        for o, gain in challengers:
+            pay(o.submission.uid, slot_share * (1 - CHAMPION_SHARE) * gain / total)
 
     return RoundReport(outcomes=outcomes, champions=champions, weights=weights)
