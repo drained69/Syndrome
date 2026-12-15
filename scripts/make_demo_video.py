@@ -7,7 +7,10 @@ Inputs (produced by scripts/localnet_demo.py):
 
     python scripts/make_demo_video.py        # -> docs/demo/syndrome-demo.mp4
 
-Needs Playwright's Chromium and ffmpeg.
+Needs ffmpeg and Node with Playwright. Either Playwright's own Chromium, or
+`playwright-core` plus an installed Chrome:
+    npm install --prefix runs/video playwright-core
+    PW_CHANNEL=chrome python scripts/make_demo_video.py
 """
 
 from __future__ import annotations
@@ -24,7 +27,8 @@ OUT = ROOT / "docs" / "demo"
 WORK = ROOT / "runs" / "video"
 
 SKIP = re.compile(r"mnemonic|write this|way to recover|help: once|e\[3J|generating new|created wallet|coldkey Type|"
-                  r"hotkey Type|^\s+path\s|coldkey_ss58|^\s+(coldkey|hotkey)\s|retrying|^\s*$|manifest written|^\$ btcli")
+                  r"hotkey Type|^\s+path\s|coldkey_ss58|^\s+(coldkey|hotkey)\s|retrying|^\s*$|manifest written|^\$ btcli|"
+                  r"Enter password|wrong password|unlocking coldkeys|^\s*(INFO|WARNING)\b|\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
 
 
 def terminal_lines() -> list[str]:
@@ -102,8 +106,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 
 RECORD_JS = """
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();
+let pw;try{pw=require('playwright')}catch(e){pw=require('playwright-core')}
+(async()=>{const b=await pw.chromium.launch(process.env.PW_CHANNEL?{channel:process.env.PW_CHANNEL}:{});
 const ctx=await b.newContext({viewport:{width:1920,height:1080},recordVideo:{dir:process.argv[2],size:{width:1920,height:1080}}});
 const p=await ctx.newPage();await p.goto('file://'+process.argv[3]);
 await p.waitForFunction(()=>document.title==='done',null,{timeout:300000,polling:500});

@@ -43,6 +43,20 @@ the same chain. This is for the local demo only: real validators use the exact
 pins in `requirements.txt`. The Syndrome chain adapter works with both SDK
 versions and both commitment systems.
 
+## One command (after funding)
+
+Once `owner` and `validator` hold testnet TAO, `scripts/testnet_deploy.sh` runs
+steps 2 to 4 below in order: it creates the subnet (or continues on `NETUID=<n>`),
+starts it, registers the validator and `miner1`, stakes the validator, commits the
+miner's models on chain, then pushes them to this GitHub repo (`deploy/miner1/`,
+served from `raw.githubusercontent.com`, so no Hugging Face account is needed) and
+starts the validator. btcli shows every cost and asks before spending.
+
+```bash
+python scripts/simulate.py          # trains the models the miner publishes (once)
+bash scripts/testnet_deploy.sh
+```
+
 ## 1. Wallets
 
 ```bash
