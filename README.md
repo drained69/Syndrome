@@ -17,37 +17,116 @@ gets paid.
 | **Track** | 2026 Bittensor Global Hackathon, Track 1: Build a Subnet |
 | **Licence** | MIT |
 
+
+### Reading guide
+
+| If you are… | Read |
+|---|---|
+| A judge or first-time reader | [Part I](#part-i-overview), then [9. Results](#9-results) |
+| A miner | [5. Tasks](#5-tasks-and-the-noise-model), [6. Model contract](#6-the-model-contract-what-miners-submit), [7. Scoring](#7-scoring-and-incentives), [11. Mining guide](#11-mining-guide) |
+| A validator | [12. Validating guide](#12-validating-guide), [16. Configuration](#16-configuration-reference), [17. Determinism](#17-determinism-and-reproducibility) |
+| A contributor | [14. Repository layout](#14-repository-layout), [15. Architecture](#15-architecture), [18. Testing](#18-testing) |
+| Security reviewer | [6. Model contract](#6-the-model-contract-what-miners-submit), [8. Anti-gaming design](#8-anti-gaming-design), [16.4 Protocol limits](#164-protocol-limits) |
+
 ---
 
 ## Contents
 
-1. [Status at a glance](#1-status-at-a-glance)
-2. [The problem](#2-the-problem)
-3. [Why a Bittensor subnet](#3-why-a-bittensor-subnet)
-4. [How the subnet works](#4-how-the-subnet-works)
-5. [Tasks and the noise model](#5-tasks-and-the-noise-model)
-6. [The model contract (what miners submit)](#6-the-model-contract-what-miners-submit)
-7. [Scoring and incentives](#7-scoring-and-incentives)
-8. [Anti-gaming design](#8-anti-gaming-design)
-9. [Results](#9-results)
-10. [Quick start](#10-quick-start)
-11. [Mining guide](#11-mining-guide)
-12. [Validating guide](#12-validating-guide)
-13. [Repository layout](#13-repository-layout)
-14. [Architecture](#14-architecture)
-15. [Configuration reference](#15-configuration-reference)
-16. [Determinism and reproducibility](#16-determinism-and-reproducibility)
-17. [Testing](#17-testing)
-18. [Website and leaderboard](#18-website-and-leaderboard)
-19. [Troubleshooting](#19-troubleshooting)
-20. [FAQ](#20-faq)
-21. [Roadmap](#21-roadmap)
-22. [Hackathon submission](#22-hackathon-submission)
-23. [Originality, credits and licence](#23-originality-credits-and-licence)
+- **[Part I: Overview](#part-i-overview)**
+  - [1. At a glance](#1-at-a-glance)
+    - [1.1 Milestones](#11-milestones)
+    - [1.2 Live testnet snapshot](#12-live-testnet-snapshot)
+  - [2. The problem](#2-the-problem)
+    - [2.1 Why decoding matters](#21-why-decoding-matters)
+    - [2.2 Where matching falls short](#22-where-matching-falls-short)
+    - [2.3 Measured headroom](#23-measured-headroom)
+    - [2.4 Design lessons](#24-design-lessons)
+  - [3. Why a Bittensor subnet](#3-why-a-bittensor-subnet)
+- **[Part II: Design](#part-ii-design)**
+  - [4. How the subnet works](#4-how-the-subnet-works)
+    - [4.1 Roles](#41-roles)
+    - [4.2 One round, step by step](#42-one-round-step-by-step)
+  - [5. Tasks and the noise model](#5-tasks-and-the-noise-model)
+    - [5.1 Tasks](#51-tasks)
+    - [5.2 Noise channels](#52-noise-channels)
+    - [5.3 Hidden drift](#53-hidden-drift)
+  - [6. The model contract (what miners submit)](#6-the-model-contract-what-miners-submit)
+    - [6.1 Rules](#61-rules)
+    - [6.2 Exact cost counting](#62-exact-cost-counting)
+    - [6.3 Residual design](#63-residual-design)
+    - [6.4 Checking a model locally](#64-checking-a-model-locally)
+  - [7. Scoring and incentives](#7-scoring-and-incentives)
+    - [7.1 Slots](#71-slots)
+    - [7.2 Within a slot](#72-within-a-slot)
+    - [7.3 Why Bonferroni](#73-why-bonferroni)
+    - [7.4 Scoring constants](#74-scoring-constants)
+  - [8. Anti-gaming design](#8-anti-gaming-design)
+- **[Part III: Results](#part-iii-results)**
+  - [9. Results](#9-results)
+    - [9.1 Local simulation](#91-local-simulation)
+    - [9.2 Local Bittensor chain](#92-local-bittensor-chain)
+    - [9.3 Bittensor testnet (NetUID 745)](#93-bittensor-testnet-netuid-745)
+- **[Part IV: Usage](#part-iv-usage)**
+  - [10. Quick start](#10-quick-start)
+    - [10.1 Requirements](#101-requirements)
+    - [10.2 With make](#102-with-make)
+    - [10.3 Without make](#103-without-make)
+    - [10.4 Make targets](#104-make-targets)
+  - [11. Mining guide](#11-mining-guide)
+    - [11.1 Step 1: Train a decoder](#111-step-1-train-a-decoder)
+    - [11.2 Step 2: Write the manifest](#112-step-2-write-the-manifest)
+    - [11.3 Step 3: Commit on chain first](#113-step-3-commit-on-chain-first)
+    - [11.4 Step 4: Upload the files](#114-step-4-upload-the-files)
+    - [11.5 Manifest format](#115-manifest-format)
+    - [11.6 Tips for better decoders](#116-tips-for-better-decoders)
+  - [12. Validating guide](#12-validating-guide)
+    - [12.1 Running a validator](#121-running-a-validator)
+    - [12.2 What happens each epoch](#122-what-happens-each-epoch)
+    - [12.3 Output files](#123-output-files)
+    - [12.4 Reliability](#124-reliability)
+    - [12.5 Docker](#125-docker)
+    - [12.6 Full testnet guide](#126-full-testnet-guide)
+  - [13. Website and leaderboard](#13-website-and-leaderboard)
+    - [13.1 Pages](#131-pages)
+    - [13.2 Refreshing the snapshot](#132-refreshing-the-snapshot)
+- **[Part V: Reference](#part-v-reference)**
+  - [14. Repository layout](#14-repository-layout)
+  - [15. Architecture](#15-architecture)
+    - [15.1 Module dependencies](#151-module-dependencies)
+    - [15.2 Data flow in one epoch](#152-data-flow-in-one-epoch)
+  - [16. Configuration reference](#16-configuration-reference)
+    - [16.1 `neurons/validator.py`](#161-neuronsvalidatorpy)
+    - [16.2 `neurons/miner.py`](#162-neuronsminerpy)
+    - [16.3 Environment variables](#163-environment-variables)
+    - [16.4 Protocol limits](#164-protocol-limits)
+  - [17. Determinism and reproducibility](#17-determinism-and-reproducibility)
+  - [18. Testing](#18-testing)
+    - [18.1 Running the tests](#181-running-the-tests)
+    - [18.2 What each file covers](#182-what-each-file-covers)
+- **[Part VI: Help and project](#part-vi-help-and-project)**
+  - [19. Troubleshooting](#19-troubleshooting)
+  - [20. FAQ](#20-faq)
+    - [20.1 Do miners need a GPU or a server?](#201-do-miners-need-a-gpu-or-a-server)
+    - [20.2 Can I submit a model for only one task?](#202-can-i-submit-a-model-for-only-one-task)
+    - [20.3 What happens when nobody beats the reference?](#203-what-happens-when-nobody-beats-the-reference)
+    - [20.4 Why is d5 unclaimed?](#204-why-is-d5-unclaimed)
+    - [20.5 Can someone steal my model after I upload it?](#205-can-someone-steal-my-model-after-i-upload-it)
+    - [20.6 How do I check a score independently?](#206-how-do-i-check-a-score-independently)
+  - [21. Roadmap](#21-roadmap)
+  - [22. Hackathon submission](#22-hackathon-submission)
+  - [23. Originality, credits and licence](#23-originality-credits-and-licence)
 
 ---
 
-## 1. Status at a glance
+## Part I: Overview
+
+> What Syndrome is, the problem it solves, and where it stands.
+
+---
+
+### 1. At a glance
+
+#### 1.1 Milestones
 
 | Milestone | State |
 |---|---|
@@ -57,7 +136,9 @@ gets paid.
 | **Testnet deployment** | **Live on NetUID 745** |
 | Public website and leaderboard | Live at https://syndrome-brown.vercel.app |
 
-Live testnet snapshot (validator epoch at block 8,702,640):
+#### 1.2 Live testnet snapshot
+
+Validator epoch at block 8,702,640:
 
 | uid | Role | What happened | On-chain incentive |
 |---|---|---|---|
@@ -71,7 +152,9 @@ weights exactly.
 
 ---
 
-## 2. The problem
+### 2. The problem
+
+#### 2.1 Why decoding matters
 
 Quantum computers fail constantly. **Quantum error correction** spreads one
 logical qubit over many physical qubits and repeatedly measures **syndromes**:
@@ -81,12 +164,16 @@ A **decoder** turns each block of syndrome measurements into a correction. Its
 accuracy directly sets the **logical error rate**, which decides whether a
 quantum computer is useful at all.
 
+#### 2.2 Where matching falls short
+
 - **Minimum-weight perfect matching** (PyMatching) is the workhorse decoder. It
   is fast, but matching **cannot represent errors that trigger many checks at
   once**, such as Y errors and hook errors (correlated faults).
 - **Learned decoders** can capture that structure. Google DeepMind's AlphaQubit
   beat matching on real hardware data. That research is centralised, expensive
   and closed.
+
+#### 2.3 Measured headroom
 
 We measured how much headroom actually exists on our tasks
 (`scripts/research/headroom.py`, 640k shots per task, identical shots for every
@@ -96,6 +183,8 @@ decoder):
 |---|---|---|---|---|
 | d3 | 3.86% | 3.79% | **3.87%** | 3.72% |
 | d5 | 2.75% | 2.77% | **2.35%** | 2.34% |
+
+#### 2.4 Design lessons
 
 Two lessons shaped the design:
 
@@ -109,7 +198,7 @@ Two lessons shaped the design:
 
 ---
 
-## 3. Why a Bittensor subnet
+### 3. Why a Bittensor subnet
 
 Decoder research suits Bittensor unusually well:
 
@@ -127,9 +216,15 @@ Decoder research suits Bittensor unusually well:
 
 ---
 
-## 4. How the subnet works
+## Part II: Design
 
-### Roles
+> How the subnet works and why it is hard to game.
+
+---
+
+### 4. How the subnet works
+
+#### 4.1 Roles
 
 | Role | What it does | What it runs |
 |---|---|---|
@@ -137,7 +232,7 @@ Decoder research suits Bittensor unusually well:
 | **Validator** | Every epoch: reads commitments, downloads and checks models, simulates fresh data, scores every model, sets weights, publishes a leaderboard. | `neurons/validator.py`, continuously |
 | **Subnet owner** | Receives the burned share of slots where nobody beats the reference. | Nothing |
 
-### One round, step by step
+#### 4.2 One round, step by step
 
 ```mermaid
 sequenceDiagram
@@ -178,7 +273,9 @@ Commitments published after the boundary block wait for the next epoch.
 
 ---
 
-## 5. Tasks and the noise model
+### 5. Tasks and the noise model
+
+#### 5.1 Tasks
 
 Defined in [`syndrome/core/tasks.py`](syndrome/core/tasks.py).
 
@@ -187,7 +284,9 @@ Defined in [`syndrome/core/tasks.py`](syndrome/core/tasks.py).
 | `sc-d3` | Rotated surface code (Z memory), distance 3, 3 rounds | 24 | 25 | p ∈ [0.3%, 0.8%], each channel ×0.5 to ×2 |
 | `sc-d5` | Rotated surface code (Z memory), distance 5, 5 rounds | 120 | 121 | p ∈ [0.2%, 0.7%], each channel ×0.5 to ×2 |
 
-**Noise channels.** For a base rate *p*, the nominal profile is:
+#### 5.2 Noise channels
+
+For a base rate *p*, the nominal profile is:
 
 | Channel | Nominal probability | Where it acts |
 |---|---|---|
@@ -196,7 +295,9 @@ Defined in [`syndrome/core/tasks.py`](syndrome/core/tasks.py).
 | Measure | 2p | measurement flip |
 | Reset | p | reset flip |
 
-**Hidden drift.** Each evaluation draws *p* uniformly from the task's range, then
+#### 5.3 Hidden drift
+
+Each evaluation draws *p* uniformly from the task's range, then
 scales each of the four channels independently by a factor from the
 `channel_scale` range. Miners know the ranges but never the draw, so a model
 must stay accurate across the whole drift range instead of being tuned to one
@@ -204,7 +305,9 @@ calibration.
 
 ---
 
-## 6. The model contract (what miners submit)
+### 6. The model contract (what miners submit)
+
+#### 6.1 Rules
 
 A submission is an **ONNX graph**, not code. One model per task.
 
@@ -218,13 +321,17 @@ A submission is an **ONNX graph**, not code. One model per task.
 | File | Under 50 MB, no external tensor data, no custom operator domains |
 | Cost | Counted exactly in **multiply-accumulates (MACs) per shot**, and must fit the slot's budget |
 
-**Exact cost counting.** Cost is not wall-clock time, which varies by machine.
+#### 6.2 Exact cost counting
+
+Cost is not wall-clock time, which varies by machine.
 The guard counts MACs from the graph, so every validator gets the same number,
 and the number maps directly onto FPGA/ASIC budgets. A `MatMul` is charged once
 per row it is applied to, so reshaping to `[batch, k, n]` costs *k* times as
 much and cannot hide compute.
 
-**Residual design.** Because PyMatching's prediction is an input, a miner can
+#### 6.3 Residual design
+
+Because PyMatching's prediction is an input, a miner can
 always *match* the baseline and is paid only for what it learns on top. The
 reference miners learn *when matching is wrong*:
 
@@ -232,7 +339,9 @@ reference miners learn *when matching is wrong*:
 final_logit = flip_logit(detectors, pm) × (1 − 2·pm)
 ```
 
-Check a model locally before submitting:
+#### 6.4 Checking a model locally
+
+Check a model before submitting:
 
 ```bash
 python scripts/training/train_mlp.py --task sc-d3 --hidden 64 64 --out runs/d3.onnx
@@ -241,12 +350,12 @@ python scripts/training/train_mlp.py --task sc-d3 --hidden 64 64 --out runs/d3.o
 
 ---
 
-## 7. Scoring and incentives
+### 7. Scoring and incentives
 
 Implemented in [`syndrome/validation/scoring.py`](syndrome/validation/scoring.py)
 and [`syndrome/validation/evaluate.py`](syndrome/validation/evaluate.py).
 
-### Slots
+#### 7.1 Slots
 
 Emission is split equally across **slots**. A slot is one task × one category,
 so there are four slots: `sc-d3/open`, `sc-d3/lite`, `sc-d5/open`, `sc-d5/lite`.
@@ -258,7 +367,7 @@ so there are four slots: `sc-d3/open`, `sc-d3/lite`, `sc-d5/open`, `sc-d5/lite`.
 
 A `lite` model is also eligible in `open`.
 
-### Within a slot
+#### 7.2 Within a slot
 
 1. **Eligibility.** A model is eligible if it beats correlated PyMatching in an
    exact McNemar test at the **Bonferroni-corrected** threshold: with *m*
@@ -275,13 +384,13 @@ A `lite` model is also eligible in `open`.
 4. **Burn.** With no eligible model, the slot's share goes to the subnet owner
    (the burn convention), so the network never pays for nothing.
 
-### Why Bonferroni
+#### 7.3 Why Bonferroni
 
 With 200 near-baseline models and a fixed p < 0.001, about 0.2 lucky models
 would enter the paid set every epoch. Dividing the threshold by the number of
 models tested keeps false positives near zero however crowded the subnet gets.
 
-### Scoring constants
+#### 7.4 Scoring constants
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -295,7 +404,7 @@ models tested keeps false positives near zero however crowded the subnet gets.
 
 ---
 
-## 8. Anti-gaming design
+### 8. Anti-gaming design
 
 | Attack | Defence |
 |---|---|
@@ -317,9 +426,15 @@ models tested keeps false positives near zero however crowded the subnet gets.
 
 ---
 
-## 9. Results
+## Part III: Results
 
-### Local simulation
+> Measured outcomes in simulation, on a local chain and on testnet.
+
+---
+
+### 9. Results
+
+#### 9.1 Local simulation
 
 `make simulate` (`scripts/research/simulate.py`): six miners, two epochs,
 numpy-trained reference MLPs, 300k evaluation shots per task, scored against
@@ -341,7 +456,7 @@ slots burn. That is intended: d5 is the frontier task. It needs convolutional,
 recurrent or transformer decoders, which is exactly the research the subnet
 pays for.
 
-### Local Bittensor chain
+#### 9.2 Local Bittensor chain
 
 `make localnet` (`scripts/deploy/localnet_demo.py`) deploys Syndrome on the
 official `subtensor-localnet` Docker image with the same tools a testnet
@@ -361,19 +476,29 @@ The chain adapter supports both commitment systems: per-channel commitments
 (current runtimes) and the legacy single commitment slot (older runtimes, such
 as the July 2026 localnet image).
 
-### Bittensor testnet (NetUID 745)
+#### 9.3 Bittensor testnet (NetUID 745)
 
-See [Status at a glance](#1-status-at-a-glance). The full production path runs
+See [Status at a glance](#1-at-a-glance). The full production path runs
 live: registration, staking, a channel commitment signed by the miner, models
 hosted under [`deploy/miner1/`](deploy/miner1/), validator scoring, weights,
 and the chain's Yuma consensus paying the miner.
 
 ---
 
-## 10. Quick start
+## Part IV: Usage
 
-Requirements: Python 3.10 or newer. Docker only for the local chain. PyTorch
+> Installing, mining, validating and publishing results.
+
+---
+
+### 10. Quick start
+
+#### 10.1 Requirements
+
+Python 3.10 or newer. Docker only for the local chain. PyTorch
 only for the CNN decoder.
+
+#### 10.2 With make
 
 ```bash
 git clone https://github.com/drained69/Syndrome && cd Syndrome
@@ -382,7 +507,7 @@ make test             # 32 unit, integration, chain-adapter and security tests
 make simulate-quick   # a full local subnet: 6 miners, 2 epochs, about 1 minute
 ```
 
-Without `make`:
+#### 10.3 Without make
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
@@ -390,7 +515,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python scripts/research/simulate.py --quick
 ```
 
-All `make` targets (`make help`):
+#### 10.4 Make targets
+
+Run `make help` for the same list:
 
 | Target | What it does |
 |---|---|
@@ -407,19 +534,23 @@ All `make` targets (`make help`):
 
 ---
 
-## 11. Mining guide
+### 11. Mining guide
 
 Mining means publishing models. There is no server to run.
 
-**1. Train a decoder** (or bring any ONNX model that meets the
-[contract](#6-the-model-contract-what-miners-submit)):
+#### 11.1 Step 1: Train a decoder
+
+Or bring any ONNX model that meets the
+[model contract](#6-the-model-contract-what-miners-submit).
 
 ```bash
 python scripts/training/train_mlp.py --task sc-d3 --hidden 64 64   --out runs/miner/sc-d3.onnx
 python scripts/training/train_mlp.py --task sc-d5 --hidden 256 256 --out runs/miner/sc-d5.onnx
 ```
 
-**2. Write the manifest.** Choose public HTTPS URLs (for example a Hugging Face
+#### 11.2 Step 2: Write the manifest
+
+Choose public HTTPS URLs (for example a Hugging Face
 model repo or a GitHub raw URL). This step prints the commitment string and
 commits nothing:
 
@@ -434,7 +565,9 @@ python neurons/miner.py \
 The local guard runs on every model first and refuses anything a validator
 would reject.
 
-**3. Commit on chain first.** Run the same command with chain flags. The
+#### 11.3 Step 3: Commit on chain first
+
+Run the same command with chain flags. The
 commitment pins the hashes, so nothing needs to be online yet:
 
 ```bash
@@ -442,17 +575,19 @@ python neurons/miner.py ...same flags... \
   --netuid 745 --network test --wallet.name miner --wallet.hotkey default
 ```
 
-**4. Then upload** the `.onnx` files and the manifest to their URLs, before the
+#### 11.4 Step 4: Upload the files
+
+Upload the `.onnx` files and the manifest to their URLs, before the
 next epoch boundary. Once a file is public anyone can commit its hash, and the
 **earliest commitment owns it**, so always commit before you upload.
 
-Manifest format:
+#### 11.5 Manifest format
 
 ```json
 {"version": 1, "models": {"sc-d3": {"url": "https://...", "sha256": "..."}, "sc-d5": {"url": "https://...", "sha256": "..."}}}
 ```
 
-**Tips for better decoders**
+#### 11.6 Tips for better decoders
 
 - Start from the residual design: learn when PyMatching is wrong.
 - Train across the whole drift range, not at the nominal noise.
@@ -461,13 +596,17 @@ Manifest format:
 
 ---
 
-## 12. Validating guide
+### 12. Validating guide
+
+#### 12.1 Running a validator
 
 ```bash
 make install-chain
 python neurons/validator.py --netuid 745 --network test \
   --wallet.name validator --wallet.hotkey default
 ```
+
+#### 12.2 What happens each epoch
 
 Every epoch (360 blocks by default) the validator:
 
@@ -476,7 +615,9 @@ Every epoch (360 blocks by default) the validator:
 3. downloads and checks models, simulates fresh data, and scores every model,
 4. sets weights, and saves its state and a JSON report.
 
-Output, under `--workdir` (default `runs/validator/`):
+#### 12.3 Output files
+
+Everything is written under `--workdir` (default `runs/validator/`):
 
 | Path | Contents |
 |---|---|
@@ -485,10 +626,12 @@ Output, under `--workdir` (default `runs/validator/`):
 | `leaderboard.html` | Self-contained leaderboard rendered from all reports |
 | `cache/` | Downloaded models, stored only after their hash matched |
 
+#### 12.4 Reliability
+
 The validator survives RPC drops: a failed chain read is logged and retried
 after 30 seconds. Validators need only a CPU.
 
-Run it in Docker:
+#### 12.5 Docker
 
 ```bash
 docker build -t syndrome .
@@ -496,12 +639,40 @@ docker run --rm -v ~/.bittensor:/root/.bittensor -v "$PWD/runs:/app/runs" syndro
   python neurons/validator.py --netuid 745 --network test --wallet.name validator --wallet.hotkey default
 ```
 
-Full step-by-step testnet guide (wallets, subnet creation, staking, miners,
+#### 12.6 Full testnet guide
+
+Step-by-step testnet guide (wallets, subnet creation, staking, miners,
 troubleshooting): [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
-## 13. Repository layout
+### 13. Website and leaderboard
+
+#### 13.1 Pages
+
+- **Website:** https://syndrome-brown.vercel.app, rendered by
+  `syndrome/reporting/site.py`.
+- **Leaderboard:** https://syndrome-brown.vercel.app/leaderboard, rendered by
+  `syndrome/reporting/leaderboard.py` from the validator's reports.
+
+#### 13.2 Refreshing the snapshot
+
+Both are plain HTML with no external assets. The deployed leaderboard is a
+snapshot; refresh it with:
+
+```bash
+make deploy-site    # rebuilds from runs/validator/reports and deploys to Vercel
+```
+
+---
+
+## Part V: Reference
+
+> Code layout, architecture, configuration, determinism and tests.
+
+---
+
+### 14. Repository layout
 
 ```
 Syndrome/
@@ -554,7 +725,9 @@ built website).
 
 ---
 
-## 14. Architecture
+### 15. Architecture
+
+#### 15.1 Module dependencies
 
 Dependencies only point downwards: `core` knows nothing about validation,
 networking or the chain.
@@ -582,7 +755,9 @@ flowchart TD
     LB --> T
 ```
 
-**Data flow in one epoch** (`syndrome.validation.epoch.evaluate_epoch`):
+#### 15.2 Data flow in one epoch
+
+As implemented in `syndrome.validation.epoch.evaluate_epoch`:
 
 1. `network.chain.Chain.entries` → `Entry(uid, hotkey, commitment, first_seen_block)` per miner.
 2. `network.protocol.resolve` → decode `syn1|url|sha`, fetch the manifest, fetch
@@ -601,9 +776,9 @@ The **local simulation** and the **production validator** call the same
 
 ---
 
-## 15. Configuration reference
+### 16. Configuration reference
 
-### `neurons/validator.py`
+#### 16.1 `neurons/validator.py`
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -615,7 +790,7 @@ The **local simulation** and the **production validator** call the same
 | `--workdir` | `runs/validator` | State, reports, cache, leaderboard |
 | `--once` | off | Evaluate the latest epoch once, then exit |
 
-### `neurons/miner.py`
+#### 16.2 `neurons/miner.py`
 
 | Flag | Meaning |
 |---|---|
@@ -625,14 +800,14 @@ The **local simulation** and the **production validator** call the same
 | `--netuid`, `--network`, `--wallet.name`, `--wallet.hotkey` | Commit on chain; without `--netuid` only the commitment string is printed |
 | `--no-check` | Skip the local guard (only for testing that validators reject bad models) |
 
-### Environment variables
+#### 16.3 Environment variables
 
 | Variable | Meaning |
 |---|---|
 | `SYNDROME_ALLOW_INSECURE_URLS=1` | Allow `http://` and `file://` URLs and private hosts. **Local demos and tests only**; production validators must never set it |
 | `PW_CHANNEL=chrome` | Use the installed Chrome when rendering the demo video |
 
-### Protocol limits
+#### 16.4 Protocol limits
 
 | Limit | Value |
 |---|---|
@@ -644,7 +819,7 @@ The **local simulation** and the **production validator** call the same
 
 ---
 
-## 16. Determinism and reproducibility
+### 17. Determinism and reproducibility
 
 Validators must agree, so every validator must produce **identical** Stim
 samples, PyMatching predictions and ONNX outputs from the same block hash.
@@ -660,11 +835,15 @@ the same reason. Anyone can re-derive any epoch's test data from its block hash
 
 ---
 
-## 17. Testing
+### 18. Testing
+
+#### 18.1 Running the tests
 
 ```bash
 make test       # or: .venv/bin/python -m pytest -q
 ```
+
+#### 18.2 What each file covers
 
 | File | Covers |
 |---|---|
@@ -681,23 +860,13 @@ one evaluation batch per session, so the whole suite runs in about 15 seconds.
 
 ---
 
-## 18. Website and leaderboard
+## Part VI: Help and project
 
-- **Website:** https://syndrome-brown.vercel.app, rendered by
-  `syndrome/reporting/site.py`.
-- **Leaderboard:** https://syndrome-brown.vercel.app/leaderboard, rendered by
-  `syndrome/reporting/leaderboard.py` from the validator's reports.
-
-Both are plain HTML with no external assets. The deployed leaderboard is a
-snapshot; refresh it with:
-
-```bash
-make deploy-site    # rebuilds from runs/validator/reports and deploys to Vercel
-```
+> Troubleshooting, FAQ, roadmap, submission and licence.
 
 ---
 
-## 19. Troubleshooting
+### 19. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
@@ -713,33 +882,45 @@ More in [`docs/DEPLOY.md`](docs/DEPLOY.md#troubleshooting).
 
 ---
 
-## 20. FAQ
+### 20. FAQ
 
-**Do miners need a GPU or a server?** No server. A GPU helps training but is not
+#### 20.1 Do miners need a GPU or a server?
+
+No server. A GPU helps training but is not
 required: the reference MLPs train on a laptop CPU in minutes.
 
-**Can I submit a model for only one task?** Yes. Include only the tasks you
+#### 20.2 Can I submit a model for only one task?
+
+Yes. Include only the tasks you
 want in the manifest.
 
-**What happens when nobody beats the reference?** That slot's share is burned
+#### 20.3 What happens when nobody beats the reference?
+
+That slot's share is burned
 (paid to the subnet owner). The network never pays for no progress.
 
-**Why is d5 unclaimed?** Correlated matching is very strong at distance 5.
+#### 20.4 Why is d5 unclaimed?
+
+Correlated matching is very strong at distance 5.
 Beating it needs architectures that see the space-time structure of the
 syndrome (convolutional, recurrent, transformer). That is the open research
 problem the subnet pays for.
 
-**Can someone steal my model after I upload it?** A byte copy or a lightly
+#### 20.5 Can someone steal my model after I upload it?
+
+A byte copy or a lightly
 perturbed copy is rejected, because the earliest commitment owns a model.
 Always commit before you upload.
 
-**How do I check a score independently?** Take the epoch's block hash from the
+#### 20.6 How do I check a score independently?
+
+Take the epoch's block hash from the
 report, regenerate the data with `syndrome.core.data.generate`, and run the
 model and PyMatching yourself.
 
 ---
 
-## 21. Roadmap
+### 21. Roadmap
 
 - Larger code distances and more rounds.
 - Richer noise: leakage, crosstalk and non-Pauli errors.
@@ -750,7 +931,7 @@ model and PyMatching yourself.
 
 ---
 
-## 22. Hackathon submission
+### 22. Hackathon submission
 
 | Requirement | Where |
 |---|---|
@@ -763,7 +944,7 @@ model and PyMatching yourself.
 
 ---
 
-## 23. Originality, credits and licence
+### 23. Originality, credits and licence
 
 All code in this repository was written during the 2026 Bittensor Global
 Hackathon; it is not based on an earlier project. It builds on open-source
