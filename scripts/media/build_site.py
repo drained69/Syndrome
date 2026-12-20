@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from syndrome.reporting.leaderboard import load_reports, render  # noqa: E402
-from syndrome.reporting.site import _built, footer, head, landing, nav, not_found  # noqa: E402
+from syndrome.reporting.site import LEADERBOARD_CSS, _built, footer, head, landing, nav, not_found  # noqa: E402
 
 
 def main() -> None:
@@ -37,7 +37,7 @@ def main() -> None:
     board = render(reports,
                    page_head=head("Syndrome leaderboard", "Live Syndrome leaderboard: decoders scored against correlated "
                                   "PyMatching on fresh Stim simulations under hidden noise drift.", "/leaderboard"),
-                   header=nav("leaderboard"), footer=footer(_built()))
+                   header=nav("leaderboard"), footer=footer(_built()), extra_css=LEADERBOARD_CSS)
     (out / "leaderboard.html").write_text(board)
     (out / "404.html").write_text(not_found())
     (out / "vercel.json").write_text('{\n  "cleanUrls": true\n}\n')

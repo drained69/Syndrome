@@ -58,13 +58,14 @@ def _default_head() -> str:
             f"<title>Syndrome leaderboard</title><meta name=description content=\"{DESCRIPTION}\"><style>{CSS}</style></head><body>")
 
 
-def render(reports: list[dict], page_head: str | None = None, header: str = "", footer: str = "") -> str:
+def render(reports: list[dict], page_head: str | None = None, header: str = "", footer: str = "",
+           extra_css: str = "") -> str:
     """Render the leaderboard page.
 
     The validator calls this with defaults (a standalone page). The website passes its own `page_head` (meta tags,
-    shared styles), `header` (navigation) and `footer`, so both pages look and behave alike.
+    shared styles), `header` (navigation), `footer` and `extra_css` (applied last), so both pages look alike.
     """
-    top = (page_head + f"<style>{CSS}</style>") if page_head else _default_head()
+    top = (page_head + f"<style>{CSS}{extra_css}</style>") if page_head else _default_head()
     if not reports:
         return f"{top}{header}<main id=main><h1>Syndrome leaderboard</h1><p>No epochs evaluated yet.</p></main>{footer}</body></html>"
     latest = reports[-1]
