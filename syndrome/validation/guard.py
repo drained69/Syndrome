@@ -26,7 +26,7 @@ import numpy as np
 import onnx
 from onnx import numpy_helper, shape_inference
 
-from .tasks import Task
+from syndrome.core.tasks import Task
 
 MAX_MODEL_BYTES = 50 * 1024 * 1024
 

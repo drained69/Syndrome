@@ -6,7 +6,7 @@ import pytest
 
 bt = pytest.importorskip("bittensor")
 
-from syndrome.chain import COMMITMENT_CHANNEL, Chain  # noqa: E402
+from syndrome.network.chain import COMMITMENT_CHANNEL, Chain  # noqa: E402
 
 
 class FakeClient:
@@ -66,8 +66,8 @@ def test_set_weights_passes_uid_map(monkeypatch):
 
 
 def test_burn_maps_to_owner_uid():
-    from syndrome.epoch import chain_weights
-    from syndrome.scoring import BURN_UID
+    from syndrome.validation.epoch import chain_weights
+    from syndrome.validation.scoring import BURN_UID
     chain = Chain("test", 7, client=FakeClient())
     assert chain.owner_uid() == 1
     assert chain_weights({BURN_UID: 0.5, 0: 0.25, 1: 0.25}, chain.owner_uid()) == {1: 0.75, 0: 0.25}

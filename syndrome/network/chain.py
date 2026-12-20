@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .epoch import Entry
+from syndrome.validation.epoch import Entry
 
 COMMITMENT_CHANNEL = 0
 MECHID = 0
@@ -36,8 +36,8 @@ def _patch_commitment_decoder(bt) -> None:
     byte vectors back as plain UTF-8, so reading a plaintext channel commitment raises
     ValueError("non-hexadecimal number..."). Swap in a decoder that accepts both forms."""
     try:
-        from bittensor.reads import identity  # noqa: PLC0415
         from bittensor import metagraph  # noqa: PLC0415
+        from bittensor.reads import identity  # noqa: PLC0415
     except ImportError:  # pragma: no cover - other SDK layouts
         return
     if getattr(identity, "_syndrome_patched", False) or not hasattr(identity, "_decode_commitment_data"):

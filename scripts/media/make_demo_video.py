@@ -1,16 +1,16 @@
 """Render the demo video from real run outputs (no mock data).
 
-Inputs (produced by scripts/localnet_demo.py):
+Inputs (produced by scripts/deploy/localnet_demo.py):
   runs/localnet_demo.log                    terminal output of the on-chain run
   runs/localnet/validator/leaderboard.html  the validator's leaderboard
   runs/localnet/chain_result.json           incentive read back from the chain
 
-    python scripts/make_demo_video.py        # -> docs/demo/syndrome-demo.mp4
+    python scripts/media/make_demo_video.py        # -> docs/demo/syndrome-demo.mp4
 
 Needs ffmpeg and Node with Playwright. Either Playwright's own Chromium, or
 `playwright-core` plus an installed Chrome:
     npm install --prefix runs/video playwright-core
-    PW_CHANNEL=chrome python scripts/make_demo_video.py
+    PW_CHANNEL=chrome python scripts/media/make_demo_video.py
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "demo"
 WORK = ROOT / "runs" / "video"
 
@@ -75,7 +75,7 @@ table{{border-collapse:collapse;font-size:40px;width:1200px}}td{{padding:16px 28
 <p class=lead>A Bittensor subnet where miners compete to build better quantum error-correction decoders, scored against exact physics simulation.</p></div>
 <div class="scene card" id="s1"><div class=eyebrow>How it works</div><h2>Validators simulate. Miners decode. The chain pays proven progress.</h2>
 <p class=lead>Stim generates fresh surface-code experiments from the block hash, so the validator knows every right answer. Models must beat correlated PyMatching with p&nbsp;&lt;&nbsp;0.001, or that slot's emission is burned.</p></div>
-<div class="scene" id="s2"><div class=cap id=cap></div><div id=term></div><div class=sub>Real output of scripts/localnet_demo.py on a local subtensor chain (official image), real wallets, real extrinsics.</div></div>
+<div class="scene" id="s2"><div class=cap id=cap></div><div id=term></div><div class=sub>Real output of scripts/deploy/localnet_demo.py on a local subtensor chain (official image), real wallets, real extrinsics.</div></div>
 <div class="scene" id="s3"><div class=cap>The validator publishes a public leaderboard every epoch</div><div id=board><iframe id=bf srcdoc="{html.escape(board)}"></iframe></div></div>
 <div class="scene card" id="s4"><div class=eyebrow>Read back from the chain after its epoch · netuid {chain['netuid']}</div><h2>On-chain incentive = validator weights</h2>
 <table>{rows}</table><p class=lead style="font-size:32px">Burn to owner: nobody beat the reference on distance 5 yet. Clone, copycat and cheater: zero.</p></div>

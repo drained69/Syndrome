@@ -6,8 +6,8 @@ import html
 import json
 from pathlib import Path
 
-from .scoring import BURN_UID
-from .tasks import CATEGORIES, TASKS, mac_budget
+from syndrome.core.tasks import CATEGORIES, TASKS, mac_budget
+from syndrome.validation.scoring import BURN_UID
 
 CSS = """
 :root{--bg:#fbfbfa;--fg:#1d1d1f;--mut:#6b6b70;--line:#e4e4e2;--card:#fff;--acc:#2f6fdb;--good:#1f8a4c;--bad:#b3261e}

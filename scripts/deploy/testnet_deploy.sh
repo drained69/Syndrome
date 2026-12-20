@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Deploy Syndrome on the Bittensor testnet: subnet, validator, one miner, models hosted on GitHub.
 #
-#   bash scripts/testnet_deploy.sh            # create a new subnet
-#   NETUID=123 bash scripts/testnet_deploy.sh # continue on a subnet you already created
+#   bash scripts/deploy/testnet_deploy.sh            # create a new subnet
+#   NETUID=123 bash scripts/deploy/testnet_deploy.sh # continue on a subnet you already created
 #
 # Needs testnet TAO on the `owner` wallet (subnet creation, about τ1) and on `validator`
 # (registration plus stake). btcli shows every cost and asks before it spends anything.
 # Models are hosted in this public GitHub repo, so no Hugging Face account is needed: the
 # miner commits on chain FIRST, then pushes the files (the earliest commitment owns a model).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 NET=${NET:-test}
 BTCLI=${BTCLI:-.venv/bin/btcli}
@@ -18,7 +18,7 @@ OWNER=${OWNER:-owner}
 VALIDATOR=${VALIDATOR:-validator}
 MINER=${MINER:-miner1}
 VALIDATOR_STAKE=${VALIDATOR_STAKE:-1}
-MODELS=${MODELS:-runs/simulation/miners/open}   # trained by scripts/simulate.py
+MODELS=${MODELS:-runs/simulation/miners/open}   # trained by scripts/research/simulate.py
 REMOTE=$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 HOST_DIR=deploy/$MINER
@@ -38,8 +38,8 @@ if [ -z "${NETUID:-}" ]; then
   $BTCLI subnets create --wallet "$OWNER" --network "$NET"
   read -r -p "Enter the netuid btcli just printed: " NETUID
 fi
-echo "NETUID=$NETUID" > deploy.env
-echo "  netuid $NETUID saved to deploy.env"
+echo "NETUID=$NETUID" > deploy/testnet.env
+echo "  netuid $NETUID saved to deploy/testnet.env"
 
 step "start emissions and use plain weights"
 retry $BTCLI hparams start --netuid "$NETUID" --wallet "$OWNER" --network "$NET"
@@ -64,7 +64,7 @@ for f in "$MODELS"/*.onnx; do
 done
 $PY neurons/miner.py "${args[@]}" --manifest-out "$HOST_DIR/manifest.json" --manifest-url "$RAW/manifest.json" \
   --netuid "$NETUID" --network "$NET" --wallet.name "$MINER" --wallet.hotkey default
-git add "$HOST_DIR" deploy.env
+git add "$HOST_DIR" deploy/testnet.env
 git commit -q -m "Testnet deploy: publish $MINER models for netuid $NETUID"
 git push -q origin HEAD
 echo "  published at $RAW/manifest.json"

@@ -10,11 +10,12 @@ dependencies = ["numpy>=1.26", "scipy>=1.11", "stim>=1.13", "pymatching>=2.4", "
 chain = ["bittensor>=9.0"]
 dev = ["pytest>=8"]
 
-[tool.setuptools]
-packages = ["syndrome"]
+[tool.setuptools.packages.find]
+include = ["syndrome*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 130

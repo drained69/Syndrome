@@ -18,9 +18,9 @@ from pathlib import Path
 import numpy as np
 from onnx import helper, numpy_helper
 
-from .data import generate
-from .models import _hint_nodes, _save
-from .tasks import TASKS, Task
+from syndrome.core.data import generate
+from syndrome.core.tasks import TASKS, Task
+from syndrome.decoders.mlp import _hint_nodes, _save
 
 
 def lattice(task: Task) -> tuple[np.ndarray, tuple[int, int, int]]:

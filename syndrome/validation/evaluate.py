@@ -18,7 +18,7 @@ import numpy as np
 import onnxruntime as ort
 from scipy.stats import binomtest
 
-from .data import Batch
+from syndrome.core.data import Batch
 
 SIGNIFICANCE = 1e-3
 EVAL_CHUNK = 65_536

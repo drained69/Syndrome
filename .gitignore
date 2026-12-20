@@ -6,3 +6,5 @@ runs/
 .venv-local/
 web/
 .claude/launch.json
+.env
+.env.*

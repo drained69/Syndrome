@@ -1,6 +1,6 @@
 """Syndrome miner: publish your decoder models. There is no server to run.
 
-1. Train or build an ONNX model per task (see scripts/train.py).
+1. Train or build an ONNX model per task (see scripts/training/train_mlp.py).
 2. Choose the public URLs (for example a Hugging Face repo) and run this script. It
    writes a manifest, then prints (or commits) the on-chain string.
 3. Only after committing, upload the .onnx files and the manifest to those URLs. Once
@@ -24,9 +24,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from syndrome.guard import inspect_model  # noqa: E402
-from syndrome.protocol import Commitment, write_manifest  # noqa: E402
-from syndrome.tasks import TASKS  # noqa: E402
+from syndrome.core.tasks import TASKS  # noqa: E402
+from syndrome.network.protocol import Commitment, write_manifest  # noqa: E402
+from syndrome.validation.guard import inspect_model  # noqa: E402
 
 
 def main() -> None:
@@ -64,7 +64,7 @@ def main() -> None:
     if a.netuid is None:
         print("No --netuid given: nothing committed.")
         return
-    from syndrome.chain import Chain  # noqa: PLC0415
+    from syndrome.network.chain import Chain  # noqa: PLC0415
 
     Chain(a.network, a.netuid).commit(a.wallet_name, a.wallet_hotkey, commitment)
     print(f"committed on netuid {a.netuid} ({a.network})")

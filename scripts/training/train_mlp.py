@@ -1,7 +1,7 @@
 """Train the reference residual-MLP decoder for a task and export it to ONNX.
 
-    python scripts/train.py --task sc-d3 --hidden 64 64 --out runs/d3-lite.onnx
-    python scripts/train.py --task sc-d5 --hidden 256 256 --shots 1500000 --out runs/d5-open.onnx
+    python scripts/training/train_mlp.py --task sc-d3 --hidden 64 64 --out runs/d3-lite.onnx
+    python scripts/training/train_mlp.py --task sc-d5 --hidden 256 256 --shots 1500000 --out runs/d5-open.onnx
 
 This is a starting point for miners, not the ceiling. Convolutional, recurrent or
 transformer decoders trained on GPUs should do far better; export them to ONNX
@@ -14,11 +14,11 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from syndrome.guard import inspect_model  # noqa: E402
-from syndrome.models import export_mlp, train_mlp  # noqa: E402
-from syndrome.tasks import CATEGORIES, TASKS, mac_budget  # noqa: E402
+from syndrome.core.tasks import CATEGORIES, TASKS, mac_budget  # noqa: E402
+from syndrome.decoders.mlp import export_mlp, train_mlp  # noqa: E402
+from syndrome.validation.guard import inspect_model  # noqa: E402
 
 
 def main() -> None:

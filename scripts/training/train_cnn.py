@@ -1,6 +1,6 @@
 """Train the reference 3D-CNN decoder (needs PyTorch) and export it to ONNX.
 
-    python scripts/train_cnn.py --task sc-d5 --out runs/d5-cnn.onnx
+    python scripts/training/train_cnn.py --task sc-d5 --out runs/d5-cnn.onnx
 """
 
 from __future__ import annotations
@@ -9,11 +9,11 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from syndrome.cnn import export, train  # noqa: E402
-from syndrome.guard import inspect_model  # noqa: E402
-from syndrome.tasks import CATEGORIES, TASKS, mac_budget  # noqa: E402
+from syndrome.core.tasks import CATEGORIES, TASKS, mac_budget  # noqa: E402
+from syndrome.decoders.cnn import export, train  # noqa: E402
+from syndrome.validation.guard import inspect_model  # noqa: E402
 
 
 def main() -> None:

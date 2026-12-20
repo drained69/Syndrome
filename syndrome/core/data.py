@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .tasks import TASKS, Task, reference_decode
+from syndrome.core.tasks import TASKS, Task, reference_decode
 
 
 def derive_seed(block_hash: str, task_id: str, purpose: str = "eval") -> int:

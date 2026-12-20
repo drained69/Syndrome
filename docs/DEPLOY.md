@@ -13,7 +13,7 @@ an https URL such as a Hugging Face repo (step 3).
 ```bash
 git clone <this repo> syndrome && cd syndrome
 pip install -r requirements.txt "bittensor==11.3.11" pytest   # bittensor includes btcli
-python -m pytest -q                  # 31 tests
+python -m pytest -q                  # 32 tests
 ```
 
 ## Rehearse locally first (no TAO needed)
@@ -21,8 +21,8 @@ python -m pytest -q                  # 31 tests
 ```bash
 docker run -d --name localnet -p 9944:9944 -p 9945:9945 \
   ghcr.io/opentensor/subtensor-localnet:devnet-ready
-python scripts/simulate.py          # trains the demo miners' models
-python scripts/localnet_demo.py     # owner, validator, 5 miners, one full epoch
+python scripts/research/simulate.py          # trains the demo miners' models
+python scripts/deploy/localnet_demo.py     # owner, validator, 5 miners, one full epoch
 ```
 
 The newest published localnet image (July 2026) predates SDK 11.3 (11.3 fails at
@@ -34,7 +34,7 @@ builds of numpy, scipy and onnxruntime for that Python:
 python3.10 -m venv .venv-local
 .venv-local/bin/pip install numpy==2.2.6 scipy==1.15.3 stim==1.16.0 pymatching==2.4.0 \
   onnx==1.23.2 onnxruntime==1.23.2 bittensor==11.0.0
-.venv-local/bin/python scripts/localnet_demo.py
+.venv-local/bin/python scripts/deploy/localnet_demo.py
 ```
 
 The demo asks once for the password of any password-protected wallet it uses,
@@ -45,7 +45,7 @@ versions and both commitment systems.
 
 ## One command (after funding)
 
-Once `owner` and `validator` hold testnet TAO, `scripts/testnet_deploy.sh` runs
+Once `owner` and `validator` hold testnet TAO, `scripts/deploy/testnet_deploy.sh` runs
 steps 2 to 4 below in order: it creates the subnet (or continues on `NETUID=<n>`),
 starts it, registers the validator and `miner1`, stakes the validator, commits the
 miner's models on chain, then pushes them to this GitHub repo (`deploy/miner1/`,
@@ -53,8 +53,8 @@ served from `raw.githubusercontent.com`, so no Hugging Face account is needed) a
 starts the validator. btcli shows every cost and asks before spending.
 
 ```bash
-python scripts/simulate.py          # trains the models the miner publishes (once)
-bash scripts/testnet_deploy.sh
+python scripts/research/simulate.py          # trains the models the miner publishes (once)
+bash scripts/deploy/testnet_deploy.sh
 ```
 
 ## 1. Wallets
@@ -124,8 +124,8 @@ A validator needs only a CPU: evaluating 200k shots per task takes seconds.
 btcli subnets register --netuid <NETUID> --wallet miner1 --network test
 
 # Train (or bring your own ONNX model with the same input/output contract)
-python scripts/train.py --task sc-d3 --hidden 64 64   --out runs/miner1/sc-d3.onnx
-python scripts/train.py --task sc-d5 --hidden 256 256 --out runs/miner1/sc-d5.onnx
+python scripts/training/train_mlp.py --task sc-d3 --hidden 64 64   --out runs/miner1/sc-d3.onnx
+python scripts/training/train_mlp.py --task sc-d5 --hidden 256 256 --out runs/miner1/sc-d5.onnx
 
 # Write the manifest (prints the commitment string; nothing goes on chain yet)
 python neurons/miner.py \

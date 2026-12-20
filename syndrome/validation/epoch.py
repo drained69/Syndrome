@@ -1,7 +1,7 @@
 """One validator evaluation epoch, independent of how commitments are read.
 
 Shared by the real validator (neurons/validator.py) and the local simulation
-(scripts/simulate.py), so the simulation exercises exactly the production logic.
+(scripts/research/simulate.py), so the simulation exercises exactly the production logic.
 """
 
 from __future__ import annotations
@@ -11,10 +11,10 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from .data import derive_seed, generate
-from .protocol import BadCommitment, resolve
-from .scoring import BURN_UID, RoundReport, Submission, run_round
-from .tasks import TASKS
+from syndrome.core.data import derive_seed, generate
+from syndrome.core.tasks import TASKS
+from syndrome.network.protocol import BadCommitment, resolve
+from syndrome.validation.scoring import BURN_UID, RoundReport, Submission, run_round
 
 log = logging.getLogger("syndrome")
 

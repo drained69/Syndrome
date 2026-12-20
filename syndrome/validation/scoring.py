@@ -36,10 +36,10 @@ from pathlib import Path
 
 import numpy as np
 
-from .data import Batch
-from .evaluate import EvalResult, chunk_size, compare, compare_paired, corrected_alpha, predict
-from .guard import ModelInfo, ModelRejected, inspect_model
-from .tasks import CATEGORIES, TASKS, mac_budget
+from syndrome.core.data import Batch
+from syndrome.core.tasks import CATEGORIES, TASKS, mac_budget
+from syndrome.validation.evaluate import EvalResult, chunk_size, compare, compare_paired, corrected_alpha, predict
+from syndrome.validation.guard import ModelInfo, ModelRejected, inspect_model
 
 CHAMPION_MARGIN = 0.01  # challenger must remove 1 more percentage point of reference errors
 CHAMPION_SHARE = 0.7

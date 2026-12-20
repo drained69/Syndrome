@@ -6,8 +6,8 @@ SDK intents, neurons/miner.py (on-chain commitments) and neurons/validator.py
 
     docker run -d --name localnet -p 9944:9944 -p 9945:9945 \
         ghcr.io/opentensor/subtensor-localnet:devnet-ready
-    python scripts/simulate.py                 # trains the miners' models (once)
-    python scripts/localnet_demo.py
+    python scripts/research/simulate.py                 # trains the miners' models (once)
+    python scripts/deploy/localnet_demo.py
 
 The dev account //Alice is pre-funded on a local chain; it funds every wallet.
 """
@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 # Local run only: models are served from a local http:// server; production validators accept https only.
 os.environ["SYNDROME_ALLOW_INSECURE_URLS"] = "1"
 

@@ -27,9 +27,9 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-from .guard import MAX_MODEL_BYTES, sha256_file
-from .scoring import Submission
-from .tasks import TASKS
+from syndrome.core.tasks import TASKS
+from syndrome.validation.guard import MAX_MODEL_BYTES, sha256_file
+from syndrome.validation.scoring import Submission
 
 log = logging.getLogger("syndrome")
 

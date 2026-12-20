@@ -6,7 +6,7 @@ Compares logical error rates on identical shots for:
   3. correlated PyMatching, nominal calibration   <- the subnet's reference
   4. correlated PyMatching, true calibration (oracle)
 
-    python scripts/headroom.py --shots 640000
+    python scripts/research/headroom.py --shots 640000
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ from pathlib import Path
 import numpy as np
 import pymatching
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from syndrome.tasks import TASKS  # noqa: E402
+from syndrome.core.tasks import TASKS  # noqa: E402
 
 
 def matcher(circuit, correlated: bool):

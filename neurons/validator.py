@@ -22,7 +22,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from syndrome.epoch import (  # noqa: E402
+from syndrome.reporting.leaderboard import write_leaderboard  # noqa: E402
+from syndrome.validation.epoch import (  # noqa: E402
     DEFAULT_SHOTS,
     chain_weights,
     evaluate_epoch,
@@ -31,7 +32,6 @@ from syndrome.epoch import (  # noqa: E402
     save_state,
     summarize,
 )
-from syndrome.leaderboard import write_leaderboard  # noqa: E402
 
 log = logging.getLogger("syndrome.validator")
 
@@ -49,7 +49,7 @@ def main() -> None:
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-    from syndrome.chain import Chain  # noqa: PLC0415
+    from syndrome.network.chain import Chain  # noqa: PLC0415
 
     chain = Chain(a.network, a.netuid)
     work = Path(a.workdir)

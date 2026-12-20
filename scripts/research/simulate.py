@@ -1,7 +1,7 @@
 """Run a complete Syndrome subnet locally, with no blockchain needed.
 
 Six simulated miners commit models (as file:// URLs), then a validator runs two
-epochs using exactly the production code path (syndrome.epoch.evaluate_epoch):
+epochs using exactly the production code path (syndrome.validation.epoch.evaluate_epoch):
 
   uid 1  reference     a copy of PyMatching          -> earns nothing (no real progress)
   uid 2  lite          small residual MLP            -> competes in the "lite" category
@@ -10,8 +10,8 @@ epochs using exactly the production code path (syndrome.epoch.evaluate_epoch):
   uid 5  tweaked-copy  uid 3's weights + tiny noise  -> rejected: identical predictions
   uid 6  cheater       uses a forbidden operator     -> rejected by the model guard
 
-    python scripts/simulate.py            # trains models (~5-10 min on a laptop CPU)
-    python scripts/simulate.py --quick    # smaller models and data (~1 min)
+    python scripts/research/simulate.py            # trains models (~5-10 min on a laptop CPU)
+    python scripts/research/simulate.py --quick    # smaller models and data (~1 min)
 """
 
 from __future__ import annotations
@@ -31,13 +31,13 @@ from onnx import helper
 # Local run only: models are served as local file:// URLs; production validators accept https only.
 os.environ["SYNDROME_ALLOW_INSECURE_URLS"] = "1"
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from syndrome.epoch import Entry, evaluate_epoch, report_to_json, summarize  # noqa: E402
-from syndrome.leaderboard import write_leaderboard  # noqa: E402
-from syndrome.models import export_mlp, export_reference, train_mlp  # noqa: E402
-from syndrome.protocol import Commitment, write_manifest  # noqa: E402
-from syndrome.tasks import TASKS  # noqa: E402
+from syndrome.core.tasks import TASKS  # noqa: E402
+from syndrome.decoders.mlp import export_mlp, export_reference, train_mlp  # noqa: E402
+from syndrome.network.protocol import Commitment, write_manifest  # noqa: E402
+from syndrome.reporting.leaderboard import write_leaderboard  # noqa: E402
+from syndrome.validation.epoch import Entry, evaluate_epoch, report_to_json, summarize  # noqa: E402
 
 
 def make_cheater(src: Path, dst: Path) -> Path:
