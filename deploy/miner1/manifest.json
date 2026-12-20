@@ -1,0 +1,13 @@
+{
+  "models": {
+    "sc-d3": {
+      "sha256": "3200be4463fcd0f2fac6f9f4fab0e2f7fd4aa813bfb3bee5b04cf28993eceb8f",
+      "url": "https://raw.githubusercontent.com/drained69/Bittensor/refs/heads/claude/vibrant-faraday-71rpop/deploy/miner1/sc-d3.onnx"
+    },
+    "sc-d5": {
+      "sha256": "c2bf72fec804fe43408ad13dba77bb484a918549724af8da8b84756c9baaecee",
+      "url": "https://raw.githubusercontent.com/drained69/Bittensor/refs/heads/claude/vibrant-faraday-71rpop/deploy/miner1/sc-d5.onnx"
+    }
+  },
+  "version": 1
+}
