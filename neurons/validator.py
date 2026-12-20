@@ -57,7 +57,12 @@ def main() -> None:
     state = load_state(state_path)
 
     while True:
-        block = chain.block
+        try:
+            block = chain.block
+        except Exception as e:  # noqa: BLE001 - a dropped RPC connection must not stop the validator
+            log.warning("chain read failed (retrying in 30s): %s", e)
+            time.sleep(30)
+            continue
         boundary = block - block % a.epoch_blocks
         if state.get("last_epoch") == boundary:
             if a.once:
@@ -65,10 +70,16 @@ def main() -> None:
             time.sleep(12)
             continue
 
-        block_hash = chain.block_hash(boundary)
+        try:
+            block_hash = chain.block_hash(boundary)
+            entries = chain.entries()
+        except Exception as e:  # noqa: BLE001 - same: retry the whole epoch read
+            log.warning("chain read failed (retrying in 30s): %s", e)
+            time.sleep(30)
+            continue
         log.info("epoch at block %d (hash %s)", boundary, block_hash)
         report = evaluate_epoch(
-            chain.entries(), block_hash, cutoff_block=boundary, cache_dir=work / "cache",
+            entries, block_hash, cutoff_block=boundary, cache_dir=work / "cache",
             champions=state.get("champions"), shots=a.shots,
             first_seen=state.setdefault("first_seen", {}),
         )

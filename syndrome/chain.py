@@ -21,11 +21,51 @@ def _missing_channel_support(error: Exception) -> bool:
     return "set_commitment_to" in text or "channel" in text and "not found" in text
 
 
+def _field_bytes(value: str) -> bytes:
+    """A Raw commitment field as the transport renders it: 0x-hex, or UTF-8 text when printable."""
+    if value.startswith("0x"):
+        try:
+            return bytes.fromhex(value[2:])
+        except ValueError:
+            pass
+    return value.encode("utf-8")
+
+
+def _patch_commitment_decoder(bt) -> None:
+    """bittensor 11.3.x decodes every Raw field as hex, but its transport hands printable
+    byte vectors back as plain UTF-8, so reading a plaintext channel commitment raises
+    ValueError("non-hexadecimal number..."). Swap in a decoder that accepts both forms."""
+    try:
+        from bittensor.reads import identity  # noqa: PLC0415
+        from bittensor import metagraph  # noqa: PLC0415
+    except ImportError:  # pragma: no cover - other SDK layouts
+        return
+    if getattr(identity, "_syndrome_patched", False) or not hasattr(identity, "_decode_commitment_data"):
+        return
+
+    def _decode_commitment_data(fields: list) -> str:
+        data = b""
+        for entry in fields:
+            for variant, value in metagraph._field_items(entry):
+                if (variant.startswith("Raw") or variant == "BigRaw") and isinstance(value, str):
+                    data += _field_bytes(value)
+                elif (variant.startswith("Raw") or variant == "BigRaw") and isinstance(value, (bytes, bytearray, list)):
+                    data += bytes(value)
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            return "0x" + data.hex()
+
+    identity._decode_commitment_data = _decode_commitment_data
+    identity._syndrome_patched = True
+
+
 def _bt():
     try:
         import bittensor as bt  # noqa: PLC0415
     except ImportError as e:  # pragma: no cover
         raise SystemExit("Install the chain extra first:  pip install 'bittensor>=11'") from e
+    _patch_commitment_decoder(bt)
     return bt
 
 

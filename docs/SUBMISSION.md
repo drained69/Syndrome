@@ -7,7 +7,7 @@
 | Disclosure of pre-existing work | `README.md`, "Originality and licence" (all code new) | ready |
 | Working prototype | `scripts/simulate.py`, `scripts/localnet_demo.py` (runs on a Bittensor chain) | ready |
 | Demo video | `docs/demo/syndrome-demo.mp4` (80 s, real run output; regenerate with `scripts/make_demo_video.py`) | ready; upload to YouTube or similar and paste the link |
-| Testnet deployment and NetUID (Track 1) | `docs/DEPLOY.md` steps 1–4 | **to do**: needs your wallet and testnet TAO; record the NetUID here |
+| Testnet deployment and NetUID (Track 1) | `docs/DEPLOY.md` steps 1–4 | **done**: testnet **NetUID 745** live; validator (staked) and miner registered, miner models committed on chain (block 8699496) and hosted under `deploy/miner1/`, validator running |
 | Pitch deck / go-to-market | Syndrome pitch deck (Claude artifact; export to PDF or PPTX from its Share menu) | ready; fill in the `[repository link]` and `[team name]` placeholders |
 
 ## Deadlines (UTC+8, from the hackathon page)

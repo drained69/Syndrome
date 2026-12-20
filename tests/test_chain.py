@@ -98,3 +98,15 @@ def test_entries_read_legacy_slot_when_no_channel_commitment():
                                       else legacy.get(kw["hotkey_ss58"]))
     entries = Chain("test", 7, client=client).entries()
     assert {(e.uid, e.first_seen_block) for e in entries} == {(0, 900), (1, 950)}
+
+
+def test_sdk_decoder_accepts_plaintext_and_hex_raw_fields():
+    # bittensor 11.3 renders printable byte fields as UTF-8 text; its own decoder assumed hex.
+    from bittensor.reads import identity
+
+    Chain("test", 7, client=FakeClient())  # importing the SDK through Chain installs the shim
+    text = "syn1|https://x/m.json|" + "a" * 64
+    plain = [{"Raw94": text}]
+    hexed = [{"Raw94": "0x" + text.encode().hex()}]
+    assert identity._decode_commitment_data(plain) == text
+    assert identity._decode_commitment_data(hexed) == text
