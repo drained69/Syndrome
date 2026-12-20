@@ -10,18 +10,21 @@ from syndrome.core.tasks import CATEGORIES, TASKS, mac_budget
 from syndrome.validation.scoring import BURN_UID
 
 CSS = """
-:root{--bg:#fbfbfa;--fg:#1d1d1f;--mut:#6b6b70;--line:#e4e4e2;--card:#fff;--acc:#2f6fdb;--good:#1f8a4c;--bad:#b3261e}
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1d1f;--mut:#5f5f64;--line:#e4e4e2;--card:#fff;--acc:#2259c9;--good:#17763f;--bad:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#141416;--fg:#ececee;--mut:#9a9aa1;--line:#2a2a2e;--card:#1c1c1f;--acc:#7aa7ff;--good:#5ec48a;--bad:#ff8a80}}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 12px}
 .sub{color:var(--mut);margin:0 0 24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.k{color:var(--mut);font-size:13px}
 .v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}.v.none{font-size:16px;color:var(--mut);font-weight:500}
-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}th{color:var(--mut);font-weight:500;background:var(--bg)}
-td.l,th.l{text-align:left}tr:last-child td{border-bottom:0}.good{color:var(--good)}.bad{color:var(--bad)}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{white-space:nowrap;padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}th{color:var(--mut);font-weight:500;background:var(--bg)}
+td.l,th.l{text-align:left}td.st{white-space:normal;min-width:180px}tr:last-child td{border-bottom:0}.good{color:var(--good)}.bad{color:var(--bad)}.mut{color:var(--mut)}
 code{font-size:13px}.tag{display:inline-block;padding:1px 7px;border-radius:99px;border:1px solid var(--line);font-size:12px;margin-left:4px}
-svg text{fill:var(--mut);font-size:11px}footer{margin-top:40px;color:var(--mut);font-size:13px}
+svg text{fill:var(--mut);font-size:11px}.foot{margin-top:40px;color:var(--mut);font-size:13px}
 """
 
 
@@ -46,14 +49,28 @@ def _history_svg(history: list[tuple[str, dict]], slot: str) -> str:
             f'epoch {len(history)}</text></svg>')
 
 
-def render(reports: list[dict]) -> str:
+DESCRIPTION = ("Live Syndrome leaderboard: quantum error-correction decoders scored against correlated PyMatching "
+               "on fresh Stim simulations under hidden noise drift.")
+
+
+def _default_head() -> str:
+    return (f"<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+            f"<title>Syndrome leaderboard</title><meta name=description content=\"{DESCRIPTION}\"><style>{CSS}</style></head><body>")
+
+
+def render(reports: list[dict], page_head: str | None = None, header: str = "", footer: str = "") -> str:
+    """Render the leaderboard page.
+
+    The validator calls this with defaults (a standalone page). The website passes its own `page_head` (meta tags,
+    shared styles), `header` (navigation) and `footer`, so both pages look and behave alike.
+    """
+    top = (page_head + f"<style>{CSS}</style>") if page_head else _default_head()
     if not reports:
-        return "<!DOCTYPE html><title>Syndrome leaderboard</title><p>No epochs evaluated yet.</p>"
+        return f"{top}{header}<main id=main><h1>Syndrome leaderboard</h1><p>No epochs evaluated yet.</p></main>{footer}</body></html>"
     latest = reports[-1]
     history = [(r.get("block_hash", ""), r.get("champions", {})) for r in reports]
     e = html.escape
-    out = [f"<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-           f"<title>Syndrome leaderboard</title><style>{CSS}</style></head><body><main>",
+    out = [f"{top}{header}<main id=main>",
            "<h1>Syndrome leaderboard</h1>",
            f"<p class=sub>Quantum error-correction decoders, scored against correlated PyMatching on fresh Stim "
            f"simulations under hidden noise drift. Epoch {len(reports)}"
@@ -65,7 +82,7 @@ def render(reports: list[dict]) -> str:
             slot = f"{task_id}/{cat}"
             c = latest.get("champions", {}).get(slot)
             budget = mac_budget(TASKS[task_id], cat)
-            body = (f"<div class='v good'>{_pct(c['improvement'])}</div><div class=k>fewer logical errors · uid {c['uid']} "
+            body = (f"<div class='v good'>{100 * c['improvement']:.2f}% fewer</div><div class=k>logical errors than the reference · uid {c['uid']} "
                     f"<code>{e(c['hotkey'][:10])}…</code></div>") if c else \
                 "<div class='v none'>No model beats the reference yet</div><div class=k>this slot's emission is burned</div>"
             out.append(f"<div class=card><div class=k>{e(task_id)} · {cat} (≤{budget:,} MACs/shot)</div>{body}"
@@ -79,8 +96,10 @@ def render(reports: list[dict]) -> str:
         if not rows:
             out.append("<p class=mut>No submissions.</p>")
             continue
-        out.append("<table><tr><th class=l>uid</th><th class=l>hotkey</th><th>MACs/shot</th><th>vs reference</th>"
-                   "<th>wins</th><th>losses</th><th>p-value</th><th class=l>status</th></tr>")
+        out.append(f"<div class=tablewrap><table><caption class=vh>{e(task_id)} submissions</caption><thead><tr>"
+                   "<th scope=col class=l>uid</th><th scope=col class=l>hotkey</th><th scope=col>MACs/shot</th>"
+                   "<th scope=col>error reduction</th><th scope=col>wins</th><th scope=col>losses</th>"
+                   "<th scope=col>p-value</th><th scope=col class=l>status</th></tr></thead><tbody>")
         for r in sorted(rows, key=lambda r: -(r["improvement"] if r["improvement"] is not None else -9)):
             imp = r["improvement"]
             cls = "good" if r["eligible"] else ("bad" if imp is not None and imp < 0 else "mut")
@@ -92,16 +111,17 @@ def render(reports: list[dict]) -> str:
                        f"<td>{macs}</td>"
                        f"<td class={cls}>{_pct(imp)}</td><td>{r['wins'] if r['wins'] is not None else '–'}</td>"
                        f"<td>{r['losses'] if r['losses'] is not None else '–'}</td><td>{pval}</td>"
-                       f"<td class='l mut'>{status}</td></tr>")
-        out.append("</table>")
+                       f"<td class='l mut st'>{status}</td></tr>")
+        out.append("</tbody></table></div>")
 
     weights = latest.get("weights", {})
-    out.append("<h2>Weights this epoch</h2><table><tr><th class=l>recipient</th><th>share</th></tr>")
+    out.append("<h2>Weights this epoch</h2><div class=tablewrap><table><caption class=vh>Weights set this epoch</caption>"
+               "<thead><tr><th scope=col class=l>recipient</th><th scope=col>share</th></tr></thead><tbody>")
     for uid, w in sorted(weights.items(), key=lambda kv: -kv[1]):
         label = "burn (slots with no progress)" if int(uid) == BURN_UID else f"uid {uid}"
         out.append(f"<tr><td class=l>{label}</td><td>{100 * w:.1f}%</td></tr>")
-    out.append("</table><footer>Every validator regenerates the same test data from the block hash, so any result here "
-               "can be reproduced independently. Generated by the Syndrome validator.</footer></main></body></html>")
+    out.append("</tbody></table></div><p class=foot>Every validator regenerates the same test data from the block hash, so any result here "
+               "can be reproduced independently. Generated by the Syndrome validator.</p></main>" + footer + "</body></html>")
     return "".join(out)
 
 

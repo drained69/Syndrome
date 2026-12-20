@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from syndrome.reporting.leaderboard import load_reports, render  # noqa: E402
-from syndrome.reporting.site import landing  # noqa: E402
+from syndrome.reporting.site import _built, footer, head, landing, nav, not_found  # noqa: E402
 
 
 def main() -> None:
@@ -28,13 +28,18 @@ def main() -> None:
     reports = load_reports(args.reports) if args.reports.exists() else []
     out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)
-    video = ROOT / "docs" / "demo" / "syndrome-demo.mp4"
-    if video.exists():
-        shutil.copyfile(video, out / "syndrome-demo.mp4")
+    demo = ROOT / "docs" / "demo"
+    video = demo / "syndrome-demo.mp4"
+    for asset, name in ((video, "syndrome-demo.mp4"), (demo / "poster.jpg", "poster.jpg"), (demo / "og.png", "og.png")):
+        if asset.exists():
+            shutil.copyfile(asset, out / name)
     (out / "index.html").write_text(landing(reports, video.exists()))
-    board = render(reports).replace(
-        "<main>", "<main><p style='margin:0 0 16px'><a href='/' style='color:var(--acc)'>← Syndrome home</a></p>", 1)
+    board = render(reports,
+                   page_head=head("Syndrome leaderboard", "Live Syndrome leaderboard: decoders scored against correlated "
+                                  "PyMatching on fresh Stim simulations under hidden noise drift.", "/leaderboard"),
+                   header=nav("leaderboard"), footer=footer(_built()))
     (out / "leaderboard.html").write_text(board)
+    (out / "404.html").write_text(not_found())
     (out / "vercel.json").write_text('{\n  "cleanUrls": true\n}\n')
     (out / ".vercelignore").write_text(".env*\n.gitignore\n")
     print(f"site written to {out} ({len(reports)} epochs)")
