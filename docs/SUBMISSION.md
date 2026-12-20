@@ -8,6 +8,7 @@
 | Working prototype | `scripts/simulate.py`, `scripts/localnet_demo.py` (runs on a Bittensor chain) | ready |
 | Demo video | `docs/demo/syndrome-demo.mp4` (80 s, real run output; regenerate with `scripts/make_demo_video.py`) | ready; upload to YouTube or similar and paste the link |
 | Testnet deployment and NetUID (Track 1) | `docs/DEPLOY.md` steps 1–4 | **done**: testnet **NetUID 745** live; validator (staked) and miner registered, miner models committed on chain (block 8699496) and hosted under `deploy/miner1/`, validator running |
+| Website + live leaderboard | https://syndrome-brown.vercel.app (built by `scripts/build_site.py`) | **done** |
 | Pitch deck / go-to-market | Syndrome pitch deck (Claude artifact; export to PDF or PPTX from its Share menu) | ready; fill in the `[repository link]` and `[team name]` placeholders |
 
 ## Deadlines (UTC+8, from the hackathon page)
@@ -31,4 +32,4 @@ wallet that can receive USDC.
 | Lite champion, d3 | −5.2% / −5.1% (p < 10⁻²²) | `scripts/simulate.py` |
 | On-chain incentive | owner/burn 0.500, lite 0.250, open 0.250, others 0 | `scripts/localnet_demo.py` |
 | 3D CNN at distance 5 (4M shots, ~25 min CPU) | −0.35%, not significant (parity) | `scripts/train_cnn.py` |
-| Tests | 31 passing | `python -m pytest -q` |
+| Tests | 32 passing | `python -m pytest -q` |

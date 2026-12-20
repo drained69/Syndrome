@@ -4,6 +4,9 @@
 > that beat the best open-source matching decoder, paying miners only for
 > statistically proven progress.
 
+**Website and live testnet leaderboard:** https://syndrome-brown.vercel.app (rebuild with
+`python scripts/build_site.py`, deploy with `cd web && vercel deploy --prod`).
+
 ## The problem
 
 Quantum computers fail constantly. Error correction spreads one logical qubit
