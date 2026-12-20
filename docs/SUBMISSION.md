@@ -9,7 +9,7 @@
 | Demo video | `docs/demo/syndrome-demo.mp4` (80 s, real run output; regenerate with `scripts/make_demo_video.py`) | **done**: hosted at https://syndrome-brown.vercel.app/syndrome-demo.mp4 (also embedded on the website) |
 | Testnet deployment and NetUID (Track 1) | `docs/DEPLOY.md` steps 1–4 | **done**: testnet **NetUID 745** live; validator (staked) and miner registered, miner models committed on chain (block 8699496) and hosted under `deploy/miner1/`, validator running |
 | Website + live leaderboard | https://syndrome-brown.vercel.app (built by `scripts/build_site.py`) | **done** |
-| Pitch deck / go-to-market | Syndrome pitch deck (Claude artifact; export to PDF or PPTX from its Share menu) | ready; repository, website and testnet NetUID filled in; only the `[team name]` pill on the closing slide is left |
+| Pitch deck / go-to-market | Syndrome pitch deck (Claude artifact; export to PDF or PPTX from its Share menu) | ready; repository, website and testnet NetUID filled in, team name "Syndrome" |
 
 ## Deadlines (UTC+8, from the hackathon page)
 
