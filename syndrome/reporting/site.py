@@ -15,7 +15,6 @@ REPO = "https://github.com/drained69/Syndrome"
 SITE = "https://syndrome-brown.vercel.app"
 NETUID = 745
 TAOSTATS = f"https://taostats.io/subnets/{NETUID}?network=test"
-FONTS = "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
 
 FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' "
            "height='32' rx='7' fill='%230b0d10'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='10' cy='10' r='3'/%3E%3Ccircle "
@@ -24,6 +23,8 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
 
 # Ink-on-paper palette; every text pair meets WCAG AA (body text >= 4.5:1).
 CSS = """
+@font-face{font-family:Geist;font-style:normal;font-weight:400 600;font-display:swap;src:url(/fonts/geist.woff2) format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:400 500;font-display:swap;src:url(/fonts/geist-mono.woff2) format("woff2")}
 :root{color-scheme:light;--bg:#fff;--ink:#0b0d10;--fg:#0b0d10;--mut:#5a6068;--faint:#6f757e;--line:#e7e8ea;--wash:#f5f6f7;
 --card:#fff;--acc:#0b0d10;--good:#137a3d;--bad:#b3261e;--sig:#e8590c;--sigwash:#fff1e8;
 --sans:Geist,"Geist Fallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -48,8 +49,18 @@ nav.top .links{display:flex;gap:2px;margin:0 auto}
 nav.top a.l{font-size:14px;color:var(--mut);text-decoration:none;padding:10px 12px;border-radius:8px}
 nav.top a.l:hover,nav.top a.l[aria-current]{color:var(--ink)}
 nav.top .right{display:flex;align-items:center;gap:6px;margin-left:auto}
-@media (max-width:860px){nav.top .links{display:none}}
-@media (max-width:420px){nav.top .gh{display:none}}
+.menu{display:none;position:relative}
+.menu summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:500 13px var(--sans)}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary i,.menu summary i::before,.menu summary i::after{display:block;width:14px;height:1.5px;background:var(--ink);position:relative;transition:transform .2s}
+.menu summary i::before,.menu summary i::after{content:"";position:absolute;left:0}.menu summary i::before{top:-4.5px}.menu summary i::after{top:4.5px}
+.menu[open] summary i{background:transparent}.menu[open] summary i::before{top:0;transform:rotate(45deg)}.menu[open] summary i::after{top:0;transform:rotate(-45deg)}
+.menu .panel{position:absolute;right:0;top:calc(100% + 8px);width:min(260px,calc(100vw - 48px));background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 12px 32px rgba(11,13,16,.1)}
+.menu .panel a{display:block;padding:11px 12px;border-radius:8px;text-decoration:none;font-size:15px}.menu .panel a:hover{background:var(--wash)}
+.menu .panel hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+@media (max-width:860px){nav.top .links{display:none}.menu{display:block}}
+@media (max-width:520px){nav.top .gh{display:none}}
+@media (max-width:380px){nav.top .btn.dark{display:none}}
 
 /* buttons, chips */
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:10px;font:500 14px var(--sans);text-decoration:none;border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s}
@@ -73,7 +84,7 @@ h1{font-weight:500;font-size:clamp(36px,5.6vw,62px);line-height:1.04;letter-spac
 .frame::before,.frame::after,.frame>.c1,.frame>.c2{content:"";position:absolute;width:14px;height:14px;border:0 solid var(--ink)}
 .frame::before{top:0;left:0;border-top-width:1px;border-left-width:1px}.frame::after{top:0;right:0;border-top-width:1px;border-right-width:1px}
 .frame>.c1{bottom:0;left:0;border-bottom-width:1px;border-left-width:1px}.frame>.c2{bottom:0;right:0;border-bottom-width:1px;border-right-width:1px}
-.lattice{display:block;width:100%;max-width:760px;height:auto;margin:0 auto}
+.lattice{display:block;width:100%;max-width:400px;height:auto;margin:0 auto}
 .lattice .q{fill:#fff;stroke:var(--ink);stroke-width:1.2}
 .lattice .sx{fill:#f1f2f4}.lattice .sz{fill:#fff;stroke:#d9dbdf;stroke-dasharray:2 3}
 .lattice .hit{fill:var(--sig);opacity:.9;animation:pulse 2.4s ease-in-out infinite}
@@ -86,6 +97,7 @@ h1{font-weight:500;font-size:clamp(36px,5.6vw,62px);line-height:1.04;letter-spac
 .stats{display:grid;grid-template-columns:repeat(4,1fr);margin:72px auto 0}
 .stats>div{text-align:center;padding:10px 18px;border-left:1px solid var(--line)}.stats>div:first-child{border-left:0}
 .stats .n{font-weight:500;font-size:44px;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats sup{font-size:.5em;vertical-align:.85em;letter-spacing:0}.note sup{font-size:.8em}
 .stats .d{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.45}
 @media (max-width:760px){.stats{grid-template-columns:1fr 1fr;row-gap:28px}.stats>div:nth-child(3){border-left:0}.stats .n{font-size:36px}}
 
@@ -156,8 +168,11 @@ ol.setup{list-style:none;margin:0;padding:0;counter-reset:k}
 ol.setup>li{counter-increment:k;display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;padding-bottom:30px}
 ol.setup>li::before{content:counter(k);width:22px;height:22px;display:grid;place-items:center;font:11px var(--mono);color:var(--mut);background:var(--wash);border-radius:3px;margin-top:2px}
 ol.setup h3{font-size:15px;font-weight:500;margin:0}ol.setup .hint{font:12px var(--mono);color:var(--faint);margin:2px 0 12px}
+.cmdwrap{position:relative;margin:0 0 8px}.cmdwrap .cmd{margin:0;padding-right:72px}
 .cmd{font:12.5px/1.7 var(--mono);color:#3b4048;border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:0 0 8px;overflow-x:auto;white-space:pre}
 
+.copy{position:absolute;top:8px;right:8px;font:500 11px var(--mono);color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer}
+.copy:hover{color:var(--ink)}
 /* tables (shared with the leaderboard) */
 .tablewrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -175,7 +190,7 @@ footer.site{margin-top:120px;background:var(--ink);color:#c2c6cc;padding:64px 0 
 footer.site .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px}
 @media (max-width:760px){footer.site .cols{grid-template-columns:1fr 1fr}footer.site .about{grid-column:1/-1}}
 footer.site .brand{color:#fff;margin:0 0 14px}footer.site p{font-size:14px;line-height:1.6;max-width:340px;margin:0;color:#a4a9b1}
-footer.site h4{font:500 12px var(--mono);color:#fff;margin:0 0 14px}
+footer.site .fh{font:500 12px var(--mono);color:#fff;margin:0 0 14px}
 footer.site ul{list-style:none;margin:0;padding:0}footer.site li{margin:0 0 9px}
 footer.site li a{color:#a4a9b1;font-size:14px;text-decoration:none}footer.site li a:hover{color:#fff}
 footer.site .legal{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid #23272d;margin-top:48px;padding:22px 0;font-size:12px;color:#8a9099}
@@ -192,7 +207,7 @@ body{font:15px/1.55 var(--sans);background:#fff;color:var(--ink)}
 main{max-width:1120px;padding:72px 24px 0}
 main>h1{font:500 clamp(36px,5vw,56px)/1.05 var(--sans);letter-spacing:-.05em;margin:0 0 16px}
 main>h1::before{content:"Live leaderboard";display:block;font:400 13px var(--mono);letter-spacing:0;color:var(--mut);margin-bottom:16px}
-main>.sub{font-size:17px;max-width:680px;padding-bottom:36px;border-bottom:1px solid var(--ink);margin-bottom:8px}
+main>.sub{font-size:17px;max-width:none;padding-right:max(0px,calc(100% - 680px));padding-bottom:36px;border-bottom:1px solid var(--ink);margin-bottom:8px}
 main>h2{font:500 22px var(--mono);letter-spacing:-.03em;margin:64px 0 18px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .grid{gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line);grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .card{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:22px}
@@ -218,8 +233,8 @@ def head(title: str, description: str, path: str = "/", extra_css: str = "") -> 
             f"<meta name=viewport content='width=device-width,initial-scale=1'>"
             f"<title>{e(title)}</title><meta name=description content=\"{e(description)}\">"
             f"<link rel=canonical href=\"{url}\"><link rel=icon href=\"{FAVICON}\"><meta name=theme-color content='#ffffff'>"
-            f"<link rel=preconnect href=https://fonts.googleapis.com><link rel=preconnect href=https://fonts.gstatic.com crossorigin>"
-            f"<link rel=stylesheet href=\"{FONTS}\">"
+            f"<link rel=preload href=/fonts/geist.woff2 as=font type=font/woff2 crossorigin>"
+            f"<link rel=preload href=/fonts/geist-mono.woff2 as=font type=font/woff2 crossorigin>"
             f"<meta property=og:type content=website><meta property=og:site_name content=Syndrome>"
             f"<meta property=og:url content=\"{url}\"><meta property=og:title content=\"{e(title)}\">"
             f"<meta property=og:description content=\"{e(description)}\">"
@@ -239,7 +254,11 @@ def nav(current: str = "home") -> str:
             f"<a class=l href={home}#live>Live</a><a class=l href=/leaderboard{lb}>Leaderboard</a>"
             f"<a class=l href=\"{REPO}#readme\">Docs</a></div>"
             f"<div class=right><a class='btn sm gh' href=\"{REPO}\">GitHub</a>"
-            f"<a class='btn sm dark' href={home}#start>Start mining</a></div></div></nav>")
+            f"<a class='btn sm dark' href={home}#start>Start mining</a>"
+            f"<details class=menu><summary aria-label='Open menu'><i aria-hidden=true></i>Menu</summary><div class=panel>"
+            f"<a href={home}#how>How it works</a><a href={home}#results>Results</a><a href={home}#live>Live on testnet</a>"
+            f"<a href=/leaderboard{lb}>Leaderboard</a><a href={home}#demo>Demo</a><a href={home}#start>Start mining</a><hr>"
+            f"<a href=\"{REPO}#readme\">Docs</a><a href=\"{REPO}\">GitHub</a></div></details></div></div></nav>")
 
 
 def footer(built: str) -> str:
@@ -247,21 +266,48 @@ def footer(built: str) -> str:
 <div class=about><a class=brand href=/><img src="{FAVICON}" alt="" width=22 height=22>syndrome</a>
 <p>A Bittensor subnet where miners build quantum error-correction decoders and validators pay only for
 statistically proven progress over correlated PyMatching.</p></div>
-<div><h4>Product</h4><ul><li><a href=/#how>How it works</a></li><li><a href=/#results>Results</a></li>
+<div><h2 class=fh>Product</h2><ul><li><a href=/#how>How it works</a></li><li><a href=/#results>Results</a></li>
 <li><a href=/#live>Live on testnet</a></li><li><a href=/leaderboard>Leaderboard</a></li><li><a href=/#demo>Demo</a></li></ul></div>
-<div><h4>Build</h4><ul><li><a href=/#start>Start mining</a></li><li><a href="{REPO}#12-validating-guide">Run a validator</a></li>
+<div><h2 class=fh>Build</h2><ul><li><a href=/#start>Start mining</a></li><li><a href="{REPO}#12-validating-guide">Run a validator</a></li>
 <li><a href="{REPO}#6-the-model-contract-what-miners-submit">Model contract</a></li><li><a href="{REPO}#readme">Documentation</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="{REPO}">GitHub</a></li><li><a href="{TAOSTATS}">Taostats</a></li>
+<div><h2 class=fh>Project</h2><ul><li><a href="{REPO}">GitHub</a></li><li><a href="{TAOSTATS}">Taostats</a></li>
 <li><a href="{REPO}/blob/HEAD/LICENSE">MIT licence</a></li></ul></div></div>
 <div class=legal><span>© 2026 Syndrome · Built for the Bittensor Global Hackathon, Track 1</span><span>Snapshot built {built}</span></div></div>
 <svg class=mark viewBox="0 0 1200 250" aria-hidden=true focusable=false><text x="600" y="235" text-anchor=middle textLength="1170" lengthAdjust=spacingAndGlyphs>syndrome</text></svg>
-</footer>"""
+</footer>
+<script>
+(function () {{
+  var menu = document.querySelector(".menu");
+  if (menu) {{
+    menu.querySelectorAll("a").forEach(function (a) {{ a.addEventListener("click", function () {{ menu.open = false; }}); }});
+    document.addEventListener("click", function (e) {{ if (menu.open && !menu.contains(e.target)) menu.open = false; }});
+    document.addEventListener("keydown", function (e) {{
+      if (e.key === "Escape" && menu.open) {{ menu.open = false; menu.querySelector("summary").focus(); }}
+    }});
+  }}
+  document.querySelectorAll(".cmd").forEach(function (el) {{
+    var text = el.innerText.trim();
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "copy"; b.textContent = "copy";
+    b.setAttribute("aria-label", "Copy command");
+    b.addEventListener("click", function () {{
+      navigator.clipboard.writeText(text).then(function () {{
+        b.textContent = "copied"; setTimeout(function () {{ b.textContent = "copy"; }}, 1500);
+      }});
+    }});
+    var wrap = document.createElement("div");
+    wrap.className = "cmdwrap";
+    el.parentNode.insertBefore(wrap, el);
+    wrap.appendChild(el); wrap.appendChild(b);
+  }});
+}})();
+</script>"""
 
 
 def lattice() -> str:
     """An original illustration: a distance-5 surface-code patch with a short error chain and the syndrome it lights up."""
     rnd = random.Random(NETUID)
-    d, s, ox, oy = 5, 86, 210, 30
+    d, s, ox, oy = 5, 86, 24, 24
     out = []
     for r in range(d - 1):  # parity-check plaquettes between data qubits, in a checkerboard
         for c in range(d - 1):
@@ -346,7 +392,7 @@ for models that make statistically fewer logical errors than correlated PyMatchi
 <div class=stats>
 <div><div class=n>7.1%</div><div class=d>fewer logical errors than correlated PyMatching at d=3</div></div>
 <div><div class=n>5.2%</div><div class=d>fewer on a hardware-sized budget of 20k MACs per shot</div></div>
-<div><div class=n>10⁻⁴⁰</div><div class=d>p-value bound: paid only when the gain is statistically real</div></div>
+<div><div class=n>10<sup>−40</sup></div><div class=d>p-value bound: paid only when the gain is statistically real</div></div>
 <div><div class=n>200k</div><div class=d>fresh shots per model per epoch, seeded by a future block hash</div></div>
 </div>
 
@@ -395,7 +441,7 @@ reproduces from the repository's scripts.</p></div>
 <div class=bars><p class=cap>why this reference · d=5</p>
 <div class=bar><span>Standard matching</span><span class=t><i style="width:100%"></i></span><span>100</span></div>
 <div class='bar me'><span>Correlated matching</span><span class=t><i style="width:86%"></i></span><span>86</span></div></div>
-<p class=note>Scaled so the reference is 100. Open: p &lt; 10⁻⁴⁰. Lite: p &lt; 10⁻²².</p></div>
+<p class=note>Scaled so the reference is 100. Open: p &lt; 10<sup>−40</sup>. Lite: p &lt; 10<sup>−22</sup>.</p></div>
 <dl class=kv>
 <div><dt>Right answers</dt><dd>Exact: the validator simulated every error, so each shot is scored against ground truth.</dd></div>
 <div><dt>Significance</dt><dd>Exact McNemar test on disagreements, Bonferroni-corrected across slots.</dd></div>

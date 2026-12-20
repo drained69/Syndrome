@@ -9,6 +9,7 @@ The site is plain HTML with no external assets, so any static host works.
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -40,7 +41,14 @@ def main() -> None:
                    header=nav("leaderboard"), footer=footer(_built()), extra_css=LEADERBOARD_CSS)
     (out / "leaderboard.html").write_text(board)
     (out / "404.html").write_text(not_found())
-    (out / "vercel.json").write_text('{\n  "cleanUrls": true\n}\n')
+    fonts = ROOT / "docs" / "site" / "fonts"
+    (out / "fonts").mkdir(exist_ok=True)
+    for f in fonts.glob("*.woff2"):
+        shutil.copyfile(f, out / "fonts" / f.name)
+    (out / "vercel.json").write_text(json.dumps({"cleanUrls": True, "headers": [
+        {"source": "/fonts/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]},
+        {"source": "/(.*)", "headers": [{"key": "X-Content-Type-Options", "value": "nosniff"},
+                                        {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}]}]}, indent=2))
     (out / ".vercelignore").write_text(".env*\n.gitignore\n")
     print(f"site written to {out} ({len(reports)} epochs)")
 
