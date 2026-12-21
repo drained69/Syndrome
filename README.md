@@ -138,15 +138,15 @@ gets paid.
 
 #### 1.2 Live testnet snapshot
 
-Validator epoch at block 8,710,560:
+Validator epoch at block 8,710,920:
 
 | uid | Role | What happened | On-chain incentive |
 |---|---|---|---|
 | 0 | Subnet owner | Receives the **burn**: slots where nobody beat the reference | 0.75 |
 | 1 | Validator | Scores every model; receives 100% of dividends | 0 |
-| **2** | **Miner** | **`sc-d3/open` champion: 7.73% fewer logical errors than correlated PyMatching** (919 wins vs 482 losses, p ≈ 3.7 × 10⁻³², 73,245 MACs/shot) | **0.25** |
+| **2** | **Miner** | **`sc-d3/open` champion: 5.76% fewer logical errors than correlated PyMatching** (1,430 wins vs 868 losses, p ≈ 3.1 × 10⁻³², 73,245 MACs/shot) | **0.25** |
 
-The miner's `sc-d5` model scores −2.25% (worse than the reference), so it is
+The miner's `sc-d5` model scores −2.03% (worse than the reference), so it is
 correctly not paid. The incentive the chain computes matches the validator's
 weights exactly.
 
