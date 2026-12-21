@@ -12,7 +12,7 @@ import random
 from datetime import datetime, timezone
 
 REPO = "https://github.com/drained69/Syndrome"
-SITE = "https://syndrome-brown.vercel.app"
+SITE = "https://trysyndrome.vercel.app"
 NETUID = 745
 TAOSTATS = f"https://taostats.io/subnets/{NETUID}?network=test"
 

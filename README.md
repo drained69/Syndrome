@@ -10,9 +10,9 @@ gets paid.
 
 | | |
 |---|---|
-| **Website** | https://syndrome-brown.vercel.app |
-| **Live leaderboard** | https://syndrome-brown.vercel.app/leaderboard |
-| **Demo video (80 s)** | https://syndrome-brown.vercel.app/syndrome-demo.mp4 ([`docs/demo/syndrome-demo.mp4`](docs/demo/syndrome-demo.mp4)) |
+| **Website** | https://trysyndrome.vercel.app |
+| **Live leaderboard** | https://trysyndrome.vercel.app/leaderboard |
+| **Demo video (80 s)** | https://trysyndrome.vercel.app/syndrome-demo.mp4 ([`docs/demo/syndrome-demo.mp4`](docs/demo/syndrome-demo.mp4)) |
 | **Testnet** | Bittensor testnet, **NetUID 745** (live: validator running, miner earning) |
 | **Track** | 2026 Bittensor Global Hackathon, Track 1: Build a Subnet |
 | **Licence** | MIT |
@@ -134,7 +134,7 @@ gets paid.
 | Local simulation with honest miners, copycats and cheaters | Done (`make simulate`) |
 | Full on-chain run on a local subtensor node | Done (`make localnet`) |
 | **Testnet deployment** | **Live on NetUID 745** |
-| Public website and leaderboard | Live at https://syndrome-brown.vercel.app |
+| Public website and leaderboard | Live at https://trysyndrome.vercel.app |
 
 #### 1.2 Live testnet snapshot
 
@@ -650,9 +650,9 @@ troubleshooting): [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 #### 13.1 Pages
 
-- **Website:** https://syndrome-brown.vercel.app, rendered by
+- **Website:** https://trysyndrome.vercel.app, rendered by
   `syndrome/reporting/site.py`.
-- **Leaderboard:** https://syndrome-brown.vercel.app/leaderboard, rendered by
+- **Leaderboard:** https://trysyndrome.vercel.app/leaderboard, rendered by
   `syndrome/reporting/leaderboard.py` from the validator's reports.
 
 #### 13.2 Refreshing the snapshot
@@ -938,7 +938,7 @@ model and PyMatching yourself.
 | Project overview and track | [`docs/PROPOSAL.md`](docs/PROPOSAL.md) |
 | Open-source repo with setup instructions | This repository and [`docs/DEPLOY.md`](docs/DEPLOY.md) |
 | Working prototype | `make simulate`, `make localnet`, and the live testnet subnet |
-| Demo video | https://syndrome-brown.vercel.app/syndrome-demo.mp4 |
+| Demo video | https://trysyndrome.vercel.app/syndrome-demo.mp4 |
 | Testnet NetUID | **745** |
 | Checklist, deadlines and key numbers | [`docs/SUBMISSION.md`](docs/SUBMISSION.md) |
 
