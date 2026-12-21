@@ -140,6 +140,7 @@ pre.out b{color:var(--ink);font-weight:500}pre.out .g{color:var(--good)}pre.out 
 .bar.me .t i{background:var(--ink)}.bar.me span:first-child{color:var(--ink);font-weight:500}
 .bar span{color:var(--mut)}.bar span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar span:last-child{text-align:right;color:var(--ink)}
 .bars+.bars{margin-top:26px}
+@media (max-width:560px){.bar{grid-template-columns:minmax(0,1fr) 48px;row-gap:4px;padding:6px 0}.bar span:first-child{grid-column:1/-1;white-space:normal}}
 dl.kv{margin:0}.kv div{display:grid;grid-template-columns:140px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--line);font-size:14px}
 .kv div:first-child{border-top:0}.kv dt{color:var(--mut)}.kv dd{margin:0}
 @media (max-width:520px){.kv div{grid-template-columns:1fr;gap:2px}}
@@ -290,10 +291,22 @@ statistically proven progress over correlated PyMatching.</p></div>
     var b = document.createElement("button");
     b.type = "button"; b.className = "copy"; b.textContent = "copy";
     b.setAttribute("aria-label", "Copy command");
+    function flash(msg) {{ b.textContent = msg; setTimeout(function () {{ b.textContent = "copy"; }}, 1800); }}
+    function fallback() {{
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try {{ ok = document.execCommand("copy"); }} catch (e) {{}}
+      ta.remove();
+      if (ok) {{ flash("copied"); return; }}
+      var range = document.createRange(); range.selectNodeContents(el);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      flash("press \u2318C");
+    }}
     b.addEventListener("click", function () {{
-      navigator.clipboard.writeText(text).then(function () {{
-        b.textContent = "copied"; setTimeout(function () {{ b.textContent = "copy"; }}, 1500);
-      }});
+      if (navigator.clipboard && window.isSecureContext) {{
+        navigator.clipboard.writeText(text).then(function () {{ flash("copied"); }}, fallback);
+      }} else {{ fallback(); }}
     }});
     var wrap = document.createElement("div");
     wrap.className = "cmdwrap";
@@ -365,10 +378,10 @@ def live_panel(reports: list[dict]) -> str:
 def landing(reports: list[dict], has_video: bool) -> str:
     video = ("<div class=frame><span class=c1></span><span class=c2></span>"
              "<video controls preload=none playsinline poster=/poster.jpg width=1280 height=720 "
-             "aria-label=\"Syndrome demo: miners commit models, the validator scores them, and weights land on chain\">"
+             "aria-label=\"Syndrome demo: miners commit models, the validator scores them, and weights land on chain, on a local chain and on testnet\">"
              "<source src=/syndrome-demo.mp4 type=video/mp4>"
              "<a href=/syndrome-demo.mp4>Download the demo video (MP4)</a></video></div>"
-             "<p class=note>80 seconds · no audio, narration is on screen · "
+             "<p class=note>2 min 25 s · no audio, narration is on screen · local chain rehearsal, live testnet run, pitch · "
              "<a href=/syndrome-demo.mp4>open the file</a></p>") if has_video else ""
     return head("Syndrome · a Bittensor subnet for quantum error-correction decoders",
                 "An open, verifiable competition to discover quantum error-correction decoders that beat correlated "
@@ -414,7 +427,7 @@ claim is never taken on faith; it is re-measured every epoch.</p>
 <li><h3>Pay</h3><p>Champions earn emission. Slots where nobody beats the reference are burned.</p></li>
 </ol></div>
 <div class=frame><span class=c1></span><span class=c2></span>
-<pre class=out aria-label="Example of a validator epoch report"><span class=f># epoch report · netuid {NETUID}</span>
+<pre class=out tabindex=0 aria-label="Example of a validator epoch report"><span class=f># epoch report · netuid {NETUID}</span>
 <b>task</b>        sc-d3 · open (≤ 2,000,000 MACs/shot)
 <b>shots</b>       200,000  seed = blockhash(epoch)
 <b>noise</b>       hidden drift, per-channel scales
@@ -460,7 +473,7 @@ reproduces from the repository's scripts.</p></div>
 
 <section class="s wrap" id=demo aria-labelledby=h-demo>
 <div class=head-row><div><span class=chip>Demo</span>
-<h2 class=big id=h-demo>Commit, score, pay.<br>In eighty seconds.</h2></div></div>
+<h2 class=big id=h-demo>Commit, score, pay.<br>Live on testnet.</h2></div></div>
 {video}
 </section>
 

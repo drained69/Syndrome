@@ -130,7 +130,7 @@ gets paid.
 
 | Milestone | State |
 |---|---|
-| Core subnet logic (simulation, guard, scoring, protocol) | Done, 32 tests passing |
+| Core subnet logic (simulation, guard, scoring, protocol) | Done, 32 tests passing (8 need the Bittensor SDK: `make install-chain`) |
 | Local simulation with honest miners, copycats and cheaters | Done (`make simulate`) |
 | Full on-chain run on a local subtensor node | Done (`make localnet`) |
 | **Testnet deployment** | **Live on NetUID 745** |
@@ -138,15 +138,15 @@ gets paid.
 
 #### 1.2 Live testnet snapshot
 
-Validator epoch at block 8,702,640:
+Validator epoch at block 8,710,560:
 
 | uid | Role | What happened | On-chain incentive |
 |---|---|---|---|
 | 0 | Subnet owner | Receives the **burn**: slots where nobody beat the reference | 0.75 |
 | 1 | Validator | Scores every model; receives 100% of dividends | 0 |
-| **2** | **Miner** | **`sc-d3/open` champion: 6.5% fewer logical errors than correlated PyMatching** (1,042 wins vs 590 losses, p ≈ 1.4 × 10⁻²⁹, 73,245 MACs/shot) | **0.25** |
+| **2** | **Miner** | **`sc-d3/open` champion: 7.73% fewer logical errors than correlated PyMatching** (919 wins vs 482 losses, p ≈ 3.7 × 10⁻³², 73,245 MACs/shot) | **0.25** |
 
-The miner's `sc-d5` model scores −2.3% (worse than the reference), so it is
+The miner's `sc-d5` model scores −2.25% (worse than the reference), so it is
 correctly not paid. The incentive the chain computes matches the validator's
 weights exactly.
 
@@ -503,7 +503,7 @@ only for the CNN decoder.
 ```bash
 git clone https://github.com/drained69/Syndrome && cd Syndrome
 make install          # .venv with pinned dependencies, pytest and ruff
-make test             # 32 unit, integration, chain-adapter and security tests
+make test             # 24 unit, integration and security tests (+8 chain-adapter tests after `make install-chain`)
 make simulate-quick   # a full local subnet: 6 miners, 2 epochs, about 1 minute
 ```
 
